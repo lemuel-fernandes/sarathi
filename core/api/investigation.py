@@ -19,6 +19,7 @@ from core.approvals import (
     ApprovalService,
     ApprovalStatus,
 )
+from core.observability import APPROVAL_COUNT, INVESTIGATION_COUNT
 
 router = APIRouter(prefix="/v1")
 
@@ -41,6 +42,8 @@ def investigate(case_id: str, request: Request, tenant_id: TenantHeader) -> Inve
     except InvestigationConfigError as exc:
         raise HTTPException(status_code=500, detail="agent configuration failed") from exc
 
+    if outcome.case.investigation is not None:
+        INVESTIGATION_COUNT.labels(recommendation=outcome.case.investigation.recommendation).inc()
     return InvestigationResponse(
         request_id=getattr(request.state, "request_id", ""), **outcome.model_dump()
     )
@@ -65,10 +68,13 @@ def decide_approval(
 ) -> Approval:
     service: ApprovalService = request.app.state.approval_service
     try:
-        return service.decide(tenant_id, approval_id, decision)
+        result = service.decide(tenant_id, approval_id, decision)
     except ApprovalNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ApprovalConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ApprovalError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    APPROVAL_COUNT.labels(status=result.status.value).inc()
+    return result

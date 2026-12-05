@@ -129,7 +129,8 @@ endpoints and request shapes are documented in [docs/api.md](docs/api.md). Decis
 and case lifecycle are documented in [docs/decisions.md](docs/decisions.md). Investigation,
 tools, and approvals are documented in [docs/agents.md](docs/agents.md). Pack retrieval cases
 and the evaluation runner are documented in [docs/evals.md](docs/evals.md). SDK and CLI
-usage are documented in [docs/clients.md](docs/clients.md).
+usage are documented in [docs/clients.md](docs/clients.md). Metrics, dashboards, and local
+monitoring are documented in [docs/observability.md](docs/observability.md).
 
 ## Development
 

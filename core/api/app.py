@@ -5,6 +5,7 @@ from core.agents import InvestigationService
 from core.api.cases import router as cases_router
 from core.api.health import router as health_router
 from core.api.investigation import router as investigation_router
+from core.api.metrics import router as metrics_router
 from core.api.middleware import RequestIdMiddleware
 from core.api.packs import router as packs_router
 from core.api.scoring import router as scoring_router
@@ -13,6 +14,7 @@ from core.config import Settings, get_settings
 from core.decisions import DecisionService, InMemoryCaseRepository
 from core.inference.registry import ModelRegistry
 from core.logging import configure_logging
+from core.observability import MetricsMiddleware
 from core.pack_loader import PackLoader
 from core.tools import PackDataStore, ToolService
 
@@ -50,7 +52,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.approval_service,
     )
     app.add_middleware(RequestIdMiddleware)
+    app.add_middleware(MetricsMiddleware)
     app.include_router(health_router)
+    app.include_router(metrics_router)
     app.include_router(packs_router)
     app.include_router(scoring_router)
     app.include_router(cases_router)

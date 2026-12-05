@@ -14,6 +14,7 @@ from core.decisions import (
 )
 from core.inference import InferenceError, ModelArtifactError
 from core.inference.registry import ModelRegistryError
+from core.observability import CASE_COUNT, DECISION_COUNT
 
 router = APIRouter(prefix="/v1")
 
@@ -53,6 +54,10 @@ def decide(payload: DecisionRequest, request: Request, tenant_id: TenantHeader) 
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except DecisionConfigError as exc:
         raise HTTPException(status_code=500, detail="decision policy unavailable") from exc
+
+    DECISION_COUNT.labels(action=decision.action, band=decision.band).inc()
+    if decision.case is not None:
+        CASE_COUNT.labels(priority=decision.case.priority).inc()
 
     return DecisionResponse(
         request_id=getattr(request.state, "request_id", ""), **decision.model_dump()
