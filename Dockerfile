@@ -8,6 +8,8 @@ WORKDIR /app
 
 COPY pyproject.toml README.md ./
 COPY core ./core
+COPY pipelines ./pipelines
+COPY packs ./packs
 RUN pip install .
 
 EXPOSE 8000

@@ -71,8 +71,12 @@ services:
       SARATHI_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sarathi}:${POSTGRES_PASSWORD:-sarathi}@postgres:5432/${POSTGRES_DB:-sarathi}
       SARATHI_REDIS_URL: redis://redis:6379/0
       SARATHI_BROKER_BOOTSTRAP: redpanda:9092
+      SARATHI_PACKS_ROOT: /app/packs
+      SARATHI_MODEL_DIR: /app/data/models
     ports:
       - "8000:8000"
+    volumes:
+      - ./data:/app/data
     depends_on:
       redpanda:
         condition: service_healthy
