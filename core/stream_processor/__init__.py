@@ -14,9 +14,12 @@ from core.stream_processor.engine import (
     FeatureEngine,
     FeatureVector,
 )
+from core.stream_processor.enrichment import ContextEnricher, EnrichmentError
 from core.stream_processor.processor import FeatureProcessor
 
 __all__ = [
+    "ContextEnricher",
+    "EnrichmentError",
     "FeatureComputationError",
     "FeatureConfigError",
     "FeatureDefinition",

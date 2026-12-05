@@ -88,6 +88,21 @@ class FeatureEngine:
             raise FeatureConfigError(issues)
         return cls(bound, clock=clock, max_entries_per_key=max_entries_per_key)
 
+    def entity_identity(self, envelope: EventEnvelope) -> tuple[str, str]:
+        bound = self._sets.get((envelope.pack, envelope.event_type))
+        if bound is None:
+            raise FeatureComputationError(
+                f"no feature set for {envelope.pack}.{envelope.event_type}"
+            )
+        config = bound.config
+        field = config.entity_id_field or f"{config.entity}_id"
+        value = envelope.payload.get(field)
+        if not isinstance(value, str) or not value:
+            raise FeatureComputationError(
+                f"{envelope.pack}.{envelope.event_type} has no string '{field}' for entity id"
+            )
+        return config.entity, value
+
     def compute(self, envelope: EventEnvelope) -> FeatureVector:
         key = (envelope.pack, envelope.event_type)
         bound = self._sets.get(key)

@@ -141,6 +141,27 @@ services:
       retries: 6
       start_period: 15s
 
+  worker:
+    build:
+      context: .
+    command: ["python", "-m", "core.worker"]
+    environment:
+      SARATHI_ENVIRONMENT: ${SARATHI_ENVIRONMENT:-local}
+      SARATHI_LOG_LEVEL: ${SARATHI_LOG_LEVEL:-INFO}
+      SARATHI_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sarathi}:${POSTGRES_PASSWORD:-sarathi}@postgres:5432/${POSTGRES_DB:-sarathi}
+      SARATHI_BROKER_BOOTSTRAP: redpanda:9092
+      SARATHI_PACKS_ROOT: /app/packs
+      SARATHI_MODEL_DIR: /app/data/models
+      SARATHI_DATA_DIR: /app/data
+      SARATHI_PERSISTENCE_BACKEND: postgres
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
 volumes:
   redpanda-data:
   redis-data:

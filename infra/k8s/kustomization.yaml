@@ -7,6 +7,7 @@ resources:
   - pvc.yaml
   - qdrant.yaml
   - deployment.yaml
+  - worker.yaml
   - service.yaml
   - hpa.yaml
   - jobs.yaml

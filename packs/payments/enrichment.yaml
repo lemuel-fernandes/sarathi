@@ -1,0 +1,17 @@
+api_version: "1"
+event_type: payment
+joins:
+  - name: device
+    file: devices.jsonl
+    key_field: device_id
+    event_field: device_id
+    fields:
+      - source: is_rooted
+        target: device_is_rooted
+  - name: merchant
+    file: merchants.jsonl
+    key_field: merchant_id
+    event_field: merchant_id
+    fields:
+      - source: account_age_days
+        target: merchant_account_age_days

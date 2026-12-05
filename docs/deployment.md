@@ -1,9 +1,13 @@
 # Deployment
 
-The service ships as one container image. Kubernetes runs the API, seed, and
-training jobs against shared storage. Terraform provisions the AWS cluster,
-image registry, and model bucket. GitHub Actions runs lint, tests, evaluations,
-and an image build.
+The service ships as one container image. Compose runs the API and the ingestion
+worker from it; Kubernetes runs the API, worker, seed, and training jobs against
+shared storage. Terraform provisions the AWS cluster, image registry, and model
+bucket. GitHub Actions runs lint, tests, evaluations, and an image build.
+
+The worker consumes pack topics and writes decisions. It needs the same model
+artifacts and reference data as the API, and Postgres persistence is required to
+share cases between the two processes.
 
 ## Image
 

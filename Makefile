@@ -1,4 +1,4 @@
-.PHONY: install up down demo run test lint seed train eval image
+.PHONY: install up down demo run worker publish test lint seed train eval image
 
 install:
 	python -m pip install -e ".[dev]"
@@ -14,6 +14,12 @@ demo:
 
 run:
 	uvicorn core.api.app:app --host 0.0.0.0 --port 8000 --reload
+
+worker:
+	python -m core.worker
+
+publish:
+	python scripts/publish.py
 
 test:
 	pytest

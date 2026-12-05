@@ -33,6 +33,7 @@ features:
 | `entity` | Entity the features describe |
 | `event_type` | Must be declared in the pack manifest |
 | `timestamp_field` | Payload field used as event time; default `occurred_at` |
+| `entity_id_field` | Payload field that identifies the entity; default `<entity>_id` |
 | `features` | At least one feature with a unique name |
 
 ## Feature kinds

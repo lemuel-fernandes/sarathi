@@ -113,6 +113,7 @@ class FeatureSet(BaseModel):
     entity: str = Field(pattern=NAME_PATTERN)
     event_type: str = Field(pattern=NAME_PATTERN)
     timestamp_field: str = Field(default="occurred_at", min_length=1)
+    entity_id_field: str | None = Field(default=None, min_length=1)
     features: list[FeatureDefinition] = Field(min_length=1)
 
     @model_validator(mode="after")

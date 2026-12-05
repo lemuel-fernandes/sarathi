@@ -33,6 +33,7 @@ events -> validation -> feature windows -> model score -> decision band
 | Pack loader | `core/pack_loader` | Validate manifests, schemas, features, generators |
 | Event bus | `core/event_bus` | Envelope, schema validation, topics, DLQ, idempotency |
 | Stream processor | `core/stream_processor` | Pack-defined, tenant-scoped event-time windows |
+| Ingestion | `core/worker` | Bus events to features, context joins, decisions, predictions |
 | Training | `pipelines/training` | Point-in-time dataset, chronological split, LightGBM, MLflow |
 | Inference | `core/inference` | Portable artifacts, scoring, SHAP reason codes |
 | Decisions | `core/decisions` | Policy bands, tenant cases, audit entries |
@@ -89,8 +90,6 @@ local implementations.
 - State-changing device actions are recorded in memory, not Postgres.
 - The agent planner follows pack plans; it is not a free-form model.
 - Policy embeddings use deterministic hashing, not a trained language model.
-- There is no event ingestion worker that connects the bus to decisions end to
-  end; the API accepts feature vectors.
 - There is no anomaly model artifact trained with the declared isolation forest
   or a PyTorch component.
 - Schema migrations, alert rules, and load/chaos tests are not included.

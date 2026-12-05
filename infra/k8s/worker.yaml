@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sarathi-worker
+  namespace: sarathi
+  labels:
+    app: sarathi-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sarathi-worker
+  template:
+    metadata:
+      labels:
+        app: sarathi-worker
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: worker
+          image: ghcr.io/lemuel-fernandes/sarathi-api:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "core.worker"]
+          envFrom:
+            - configMapRef:
+                name: sarathi-config
+            - secretRef:
+                name: sarathi-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sarathi-data
+        - name: tmp
+          emptyDir: {}
