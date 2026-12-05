@@ -1,0 +1,25 @@
+from fastapi import FastAPI
+
+from core import __version__
+from core.api.health import router as health_router
+from core.api.middleware import RequestIdMiddleware
+from core.config import Settings, get_settings
+from core.logging import configure_logging
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    app = FastAPI(
+        title="Sarathi API",
+        version=__version__,
+        description="Decision intelligence platform API.",
+    )
+    app.state.settings = settings
+    app.add_middleware(RequestIdMiddleware)
+    app.include_router(health_router)
+    return app
+
+
+app = create_app()

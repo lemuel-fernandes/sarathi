@@ -1,0 +1,13 @@
+api_version: "1"
+cases:
+  - id: refund_window
+    input: "What is the refund window for a failed UPI payment?"
+    expected_citations:
+      - PAY-REF-001
+  - id: rooted_device_review
+    input: "Should a payment of INR 75,000 from a rooted device be approved automatically?"
+    expected_citations:
+      - PAY-FRD-002
+  - id: out_of_scope
+    input: "What is the interest rate on a home loan?"
+    expect_refusal: true

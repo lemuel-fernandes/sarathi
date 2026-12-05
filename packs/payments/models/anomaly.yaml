@@ -1,0 +1,5 @@
+name: anomaly
+task: anomaly_detection
+algorithm: isolation_forest
+contamination: 0.02
+feature_file: features/transaction_features.yaml

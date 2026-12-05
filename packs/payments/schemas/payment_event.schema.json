@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sarathi.local/packs/payments/schemas/payment_event.schema.json",
+  "title": "PaymentEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "transaction_id",
+    "event_type",
+    "occurred_at",
+    "amount_paise",
+    "currency",
+    "status",
+    "channel",
+    "payer_account_id",
+    "payer_vpa",
+    "merchant_id",
+    "device_id",
+    "geo_city"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{32}$"
+    },
+    "transaction_id": {
+      "type": "string",
+      "pattern": "^txn_[0-9]{12}$"
+    },
+    "event_type": {
+      "const": "payment"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "amount_paise": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 10000000
+    },
+    "currency": {
+      "const": "INR"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["success", "failed", "pending"]
+    },
+    "channel": {
+      "const": "upi"
+    },
+    "payer_account_id": {
+      "type": "string",
+      "pattern": "^acct_[0-9a-f]{10}$"
+    },
+    "payer_vpa": {
+      "type": "string",
+      "pattern": "^[a-z0-9._-]+@upidemo$"
+    },
+    "merchant_id": {
+      "type": "string",
+      "pattern": "^mer_[0-9]{5}$"
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^dev_[0-9]{5}$"
+    },
+    "geo_city": {
+      "type": "string",
+      "minLength": 2
+    }
+  }
+}

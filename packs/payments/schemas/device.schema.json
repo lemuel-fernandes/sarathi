@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sarathi.local/packs/payments/schemas/device.schema.json",
+  "title": "Device",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "device_id",
+    "platform",
+    "os_version",
+    "is_rooted",
+    "first_seen_at"
+  ],
+  "properties": {
+    "device_id": {
+      "type": "string",
+      "pattern": "^dev_[0-9]{5}$"
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["android", "ios"]
+    },
+    "os_version": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)*$"
+    },
+    "is_rooted": {
+      "type": "boolean"
+    },
+    "first_seen_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

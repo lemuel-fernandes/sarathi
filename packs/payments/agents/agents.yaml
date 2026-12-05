@@ -1,0 +1,15 @@
+api_version: "1"
+agents:
+  - name: payments_supervisor
+    role: supervisor
+    max_steps: 8
+    specialists:
+      - fraud_investigator
+  - name: fraud_investigator
+    role: specialist
+    max_steps: 6
+    policy: policies/fraud_review.md
+    tools:
+      - get_transaction
+      - list_merchant_transactions
+      - list_device_events

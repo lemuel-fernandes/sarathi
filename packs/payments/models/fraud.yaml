@@ -1,0 +1,10 @@
+name: fraud
+task: binary_classification
+target: is_fraud
+label_source: labels.jsonl
+algorithm: lightgbm
+primary_metric: average_precision
+secondary_metrics:
+  - precision_at_1_percent
+  - recall_at_5_percent_fpr
+feature_file: features/transaction_features.yaml

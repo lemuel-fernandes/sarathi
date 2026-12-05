@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sarathi.local/packs/payments/schemas/merchant.schema.json",
+  "title": "Merchant",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "merchant_id",
+    "display_name",
+    "category",
+    "city",
+    "onboarded_at",
+    "account_age_days"
+  ],
+  "properties": {
+    "merchant_id": {
+      "type": "string",
+      "pattern": "^mer_[0-9]{5}$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "grocery",
+        "food_delivery",
+        "electronics",
+        "pharmacy",
+        "fuel",
+        "travel",
+        "education",
+        "retail"
+      ]
+    },
+    "city": {
+      "type": "string",
+      "minLength": 2
+    },
+    "onboarded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "account_age_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    }
+  }
+}

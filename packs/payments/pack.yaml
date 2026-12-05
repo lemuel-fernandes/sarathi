@@ -1,0 +1,20 @@
+api_version: "1"
+name: payments
+version: "0.1.0"
+description: "UPI-style retail payments with synthetic fraud labels and anomaly signals."
+domain: payments
+currency: INR
+event_types:
+  - name: payment
+    schema: schemas/payment_event.schema.json
+    schema_version: "1.0.0"
+entity_types:
+  - name: merchant
+    schema: schemas/merchant.schema.json
+    schema_version: "1.0.0"
+  - name: device
+    schema: schemas/device.schema.json
+    schema_version: "1.0.0"
+seed:
+  generator: generator.py
+  default_rows: 5000

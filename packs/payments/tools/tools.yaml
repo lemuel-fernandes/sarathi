@@ -1,0 +1,15 @@
+api_version: "1"
+tools:
+  - name: get_transaction
+    description: Read one payment event by transaction id.
+    read_only: true
+  - name: list_merchant_transactions
+    description: List recent payments for a merchant.
+    read_only: true
+  - name: list_device_events
+    description: List recent payments seen on a device.
+    read_only: true
+  - name: freeze_device
+    description: Block a device from starting new payments.
+    read_only: false
+    requires_approval: true

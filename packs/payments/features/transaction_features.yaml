@@ -1,0 +1,32 @@
+api_version: "1"
+entity: transaction
+features:
+  - name: amount_paise
+    kind: passthrough
+    source: amount_paise
+  - name: hour_of_day
+    kind: derived
+    expression: "hour(occurred_at, 'Asia/Kolkata')"
+  - name: txn_count_1h
+    kind: window_count
+    window: 1h
+    group_by: payer_account_id
+  - name: txn_count_24h
+    kind: window_count
+    window: 24h
+    group_by: payer_account_id
+  - name: amount_sum_24h
+    kind: window_sum
+    window: 24h
+    group_by: payer_account_id
+    source: amount_paise
+  - name: failed_txn_count_24h
+    kind: window_count
+    window: 24h
+    group_by: payer_account_id
+    filter: "status == 'failed'"
+  - name: distinct_devices_24h
+    kind: window_distinct
+    window: 24h
+    group_by: payer_account_id
+    source: device_id
