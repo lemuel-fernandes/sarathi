@@ -51,14 +51,16 @@ cp .env.example .env
 make install
 make up
 make seed
+make train
 make demo
 ```
 
-`make up` builds the API image and starts Redpanda, Redis, Postgres, and the API. `make seed`
-generates synthetic data for every installed pack and writes it to `data/packs/<pack>/`.
-`make demo` waits up to 30 seconds for the API, then prints the health of each dependency.
-`make down` stops the stack and keeps its data volumes; run `docker compose down -v` to
-delete them.
+`make up` builds the API image and starts Redpanda, Redis, Postgres, Qdrant, Jaeger,
+Prometheus, Grafana, and the API. `make seed` generates synthetic data for every installed
+pack and writes it to `data/packs/<pack>/`. `make train` builds the point-in-time dataset and
+the fraud model. `make demo` waits up to 30 seconds for the API, then runs a seeded event
+through scoring, a case decision, and a policy-grounded investigation. `make down` stops the
+stack and keeps its data volumes; run `docker compose down -v` to delete them.
 
 Run `make run` instead of the API container when working on the service. It starts Uvicorn
 with reload on port 8000 against the local stack.
