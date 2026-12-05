@@ -1,0 +1,13 @@
+api_version: "1"
+name: card_fraud
+version: "0.1.0"
+description: "Anonymized European card transactions from the ULB fraud detection dataset."
+domain: payments
+currency: EUR
+event_types:
+  - name: transaction
+    schema: schemas/transaction_event.schema.json
+    schema_version: "1.0.0"
+seed:
+  generator: generator.py
+  default_rows: 284807

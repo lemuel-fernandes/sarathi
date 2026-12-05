@@ -1,0 +1,13 @@
+api_version: "1"
+cases:
+  - id: high_risk_band
+    input: "What happens when the fraud probability is above the high risk band?"
+    expected_citations:
+      - CRD-FRD-001
+  - id: threshold_calibration
+    input: "How should the alert thresholds be calibrated and monitored?"
+    expected_citations:
+      - CRD-FRD-001
+  - id: out_of_scope
+    input: "What is the interest rate on a mortgage?"
+    expect_refusal: true

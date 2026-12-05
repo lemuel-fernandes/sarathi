@@ -37,10 +37,19 @@ def test_payments_pack_loads() -> None:
 def test_registry_lists_installed_packs() -> None:
     registry = PackLoader(PACKS_ROOT).load_all()
 
-    assert registry.names() == ["payments"]
+    assert registry.names() == ["card_fraud", "payments"]
     assert "payments" in registry
     assert registry.get("payments").manifest.domain == "payments"
-    assert len(registry) == 1
+    assert registry.get("card_fraud").manifest.currency == "EUR"
+    assert len(registry) == 2
+
+
+def test_card_fraud_pack_has_no_validation_issues() -> None:
+    pack = PackLoader(PACKS_ROOT).load(PACKS_ROOT / "card_fraud")
+
+    assert pack.name == "card_fraud"
+    assert pack.manifest.event_types[0].name == "transaction"
+    assert PackLoader(PACKS_ROOT).validate(PACKS_ROOT / "card_fraud") == []
 
 
 def test_payments_pack_has_no_validation_issues() -> None:

@@ -1,59 +1,60 @@
 # Sarathi
 
-Sarathi is a real-time decision intelligence platform for teams that need to turn
-streaming domain events into consistent, auditable decisions. It scores events,
-applies policy, opens cases, and runs governed investigations where every
-state-changing action waits for a human.
+Sarathi is a real-time decision intelligence platform that turns streaming
+events into consistent, auditable decisions. It scores events with a trained
+model, applies pack-defined policy, opens cases, and runs governed
+investigations where every state-changing action waits for a human.
 
-The core is domain-agnostic. A domain pack supplies event schemas, feature
-definitions, model contracts, decision policies, policy documents, tools, and
-agent plans. The repository includes a payments pack built on realistic
-synthetic UPI-style transactions.
-
-Payments are the reference implementation. The same pipeline applies to
-logistics exceptions, support escalations, and other event-driven decisions.
+The primary pack uses the public ULB credit-card fraud dataset: 284,807 real,
+anonymized transactions with 492 fraud labels. A synthetic payments pack remains
+in the repository as an offline fixture for tests and approval workflows.
 
 ## Business problem
 
-An analyst team monitors payment fraud across transaction, device, and merchant
-data. Signals arrive as events, the most suspicious cases compete for limited
-review time, and decisions must follow a written policy. Manual triage makes
-alert handling inconsistent and hard to audit.
+A card issuer wants to catch fraudulent transactions without overwhelming its
+analysts. Fraud is rare, signals arrive continuously, and every block must follow
+written policy and be explainable after the fact. The operating question is not
+only "how accurate is the model" but "which transactions should an analyst see
+today, why, and what is the documented next action".
 
-Sarathi answers three questions for each event:
+Sarathi answers three questions per transaction:
 
-1. How risky is this event, and why?
+1. How risky is the transaction, and which features drove the score?
 2. Does policy require a case, and at what priority?
 3. What evidence and policy support the recommended action?
 
-The design goal is not maximum model complexity. It is a decision system where
-the model, the policy, the evidence, and the human approval are all explicit and
-reproducible.
+The design goal is a decision system where the model, policy, evidence, and
+human approval are explicit and reproducible, not a notebook that stops at a
+metric.
 
 ## Results at a glance
 
-The payments model is trained on 50,000 synthetic events with a chronological
-70/15/15 split. The held-out test period contains 7,500 events and 73 fraud
-labels.
+The model is trained on the first 70% of transactions by time and evaluated on
+the final 15%. The held-out period contains 42,722 transactions and 52 fraud
+cases. The decision threshold of 0.95 is selected on the validation split.
 
-| Metric | Baseline rules | LightGBM |
+| Metric (held-out test) | Amount rule baseline | LightGBM |
 | --- | --- | --- |
-| PR-AUC (average precision) | 0.0118 | **0.1089** |
-| ROC-AUC | 0.5394 | 0.5646 |
-| Precision at decision threshold | 0.0265 | **0.7778** |
-| Recall at decision threshold | 0.1233 | 0.0959 |
-| F1 at decision threshold | 0.0437 | 0.1707 |
-| Precision at 1% of events | 0.0267 | 0.0933 |
+| PR-AUC (average precision) | 0.0014 | **0.3111** |
+| ROC-AUC | 0.5152 | **0.8304** |
+| Precision at threshold 0.95 | 0.0057 | **0.0957** |
+| Recall at threshold 0.95 | 0.0385 | **0.8077** |
+| F1 at threshold 0.95 | 0.0100 | **0.1711** |
+| Precision at the top 1% of transactions | 0.0047 | **0.0984** |
 
-The baseline flags high-value transactions and late-night activity. The model
-improves ranking roughly ninefold by PR-AUC and turns the review queue into a
-high-precision one: at the 0.90 threshold, about 78% of flagged events are
-fraud, at the cost of low recall. That tradeoff suits a small analyst team with
-limited review capacity. Ranking quality, especially ROC-AUC, remains modest on
-this synthetic dataset and is the main modeling gap.
+The amount rule flags transactions of EUR 1,000 or more. The model improves
+ranking by roughly 220x on PR-AUC and catches 42 of 52 fraud cases at a 1.03%
+alert rate: 439 alerts, of which 42 are fraud. That is one confirmed fraud per
+ten alerts. It is a realistic operating tradeoff on an extremely rare event, not
+a claim of production readiness.
 
-Reproduce the numbers with `make seed` and `make train`. Metrics and artifacts
-are written to `data/training/` and MLflow.
+Validation metrics are stronger than the test period (PR-AUC 0.4393, ROC-AUC
+0.9419) because the dataset changes character across the two days. Reporting the
+held-out result instead of the best split is deliberate.
+
+Reproduce with `make data`, `make train`, and `make eval`. Metrics, feature
+importance, dataset hashes, and the portable model are written to the data
+directory and MLflow.
 
 ## What it does
 
@@ -76,13 +77,12 @@ event -> schema validation -> tenant-scoped feature windows -> model score
                                                             case audit trail
 ```
 
-- The ingestion worker consumes validated pack events, computes features, joins
-  reference data, scores, applies policy, writes cases, and publishes prediction
-  records.
+- The ingestion worker consumes validated pack events, computes features, scores,
+  applies policy, writes cases, and publishes prediction records.
 - Scoring returns a probability, the stored threshold, the model version, and
-  the strongest positive SHAP contributions.
-- Decision bands are pack-owned YAML. A band either clears the event or opens a
-  tenant-scoped case with a priority and audit entry.
+  the strongest positive SHAP contributions as reason codes.
+- Decision bands are pack-owned YAML. A band either clears the transaction or
+  opens a tenant-scoped case with a priority and audit entry.
 - Investigations gather evidence with read-only tools, retrieve policy
   citations, and recommend an action.
 - Write actions require a named human approval; rejections require a reason.
@@ -134,59 +134,76 @@ The component map, data flow, and failure behavior are documented in
 
 ## Data
 
-All data is synthetic and generated by the pack. Nothing is scraped or
-redistributed.
+### Card fraud pack (primary)
 
-| Dataset | Rows | Purpose |
-| --- | --- | --- |
-| `events.jsonl` | 50,000 | Payment events over one month |
-| `labels.jsonl` | 50,000 | Fraud labels, 508 positive |
-| `devices.jsonl` | 5,000 | Device rootedness and platform attributes |
-| `merchants.jsonl` | 1,000 | Merchant age, category, and location |
+Source: the Machine Learning Group at Université Libre de Bruxelles, published
+through Kaggle and mirrored on Zenodo.
 
-The generator is deterministic for a fixed seed. `make seed` writes to
-`data/packs/payments/` and also builds fraud labels, including device and
-merchant context. Generated data is ignored by git and rebuilt in one command.
+- 284,807 transactions made by European cardholders in September 2013
+- 492 fraud labels (0.172%)
+- 31 columns: `Time`, `Amount`, `Class`, and 28 PCA components
+- Real values, anonymized; no card, customer, merchant, or device identifiers
+
+`make data` downloads `creditcard.csv` from the Zenodo mirror, verifies MD5
+`e90efcb83d69faf99fcab8b0255024de`, and converts it to platform events. The
+dataset is not committed. Conversion adds only a transaction id, a normalized
+timeline (2013-09-01 plus the real `Time` offset), and an event id. No values are
+synthesized.
+
+Citation: Andrea Dal Pozzolo, Olivier Caelen, Reid A. Johnson, and Gianluca
+Bontempi. Calibrating Probability with Undersampling for Unbalanced
+Classification. IEEE CIDM, 2015.
+
+See [packs/card_fraud/README.md](packs/card_fraud/README.md) for source terms and
+field details.
+
+### Payments pack (test fixture)
+
+`packs/payments` generates synthetic UPI-style data. It exists so the test suite
+can run offline and so the approval and device-freeze workflow has a write tool
+to govern. It is not the primary dataset and is never presented as real.
 
 ## Feature engineering
 
-Features use event time, not arrival time. The upper window bound is exclusive,
-so a late event never counts later events. State is isolated per tenant, pack,
-event type, and feature group.
+Features use event time and only past events. Window bounds are exclusive on the
+old side, so a late event cannot count future activity. State is isolated per
+tenant and pack.
 
 | Feature | Type | Meaning |
 | --- | --- | --- |
-| `amount_paise` | passthrough | Transaction value |
-| `hour_of_day` | time part | Local hour in Asia/Kolkata |
-| `txn_count_1h` | window count | Payer events in the last hour |
-| `txn_count_24h` | window count | Payer events in the last day |
-| `amount_sum_24h` | window sum | Payer value in the last day |
-| `failed_txn_count_24h` | filtered count | Failed payer events in the last day |
-| `distinct_devices_24h` | distinct count | Payer devices in the last day |
-| `device_is_rooted` | context join | Device risk attribute |
-| `merchant_account_age_days` | context join | Merchant tenure |
+| `amount_eur` | passthrough | Real transaction amount |
+| `txn_count_1h` | window count | Portfolio transactions in the last hour |
+| `txn_count_24h` | window count | Portfolio transactions in the last day |
+| `amount_sum_1h` | window sum | Portfolio value in the last hour |
+| `amount_sum_24h` | window sum | Portfolio value in the last day |
+| `v1` to `v28` | passthrough | Published PCA components |
 
-Training replays events through the same feature engine used at serving time,
-then joins the same reference attributes, which prevents train/serve skew.
-Feature configuration and window semantics are documented in
+The public data has no card identifier, so velocity features are portfolio-level
+rather than per card. That limitation is explicit; no synthetic card ids are
+invented. Window aggregation is incremental, so training over 284,807 events is
+linear rather than a repeated scan.
+
+The synthetic payments pack demonstrates richer features: per-payer windows,
+device distinct counts, and device and merchant context joins. Feature
+configuration and window semantics are documented in
 [docs/feature-config.md](docs/feature-config.md).
 
 ## Modeling and evaluation
 
 - LightGBM binary classifier with fixed hyperparameters and a fixed seed.
-- Chronological split: the model never sees future events during training.
-- The decision threshold is selected on validation F1 and stored with the
-  artifact; test metrics are reported on the untouched final period.
+- Chronological 70/15/15 split; the model never sees future transactions.
+- Point-in-time dataset replay through the same feature engine used at serving.
+- Threshold selected on validation F1 and stored with the artifact.
 - MLflow records parameters, metrics, feature importance, dataset hashes, and
-  run metadata to a local file store.
-- The portable artifact is `model.txt` plus `metadata.json`, so serving has no
-  MLflow dependency.
-- Every score includes the strongest positive SHAP contributions, which become
-  case reason codes.
+  run metadata.
+- Portable artifact: `model.txt` plus `metadata.json`, so serving does not
+  depend on MLflow.
+- Every score includes positive SHAP contributions, recorded as case reasons.
 
-Known modeling limits are stated in the results section: the dataset is
-synthetic, positive examples are rare, and the ranking signal is weak. More
-history, behavioral features, and calibration are the next steps.
+The amount-threshold baseline shows what a simple operations rule achieves on
+the same untouched test period. The model is clearly better at ranking, but
+precision remains low in absolute terms. Calibration, cost-sensitive thresholds,
+longer history, and first-party card features are the next steps.
 
 ## Governance and safety
 
@@ -194,8 +211,7 @@ history, behavioral features, and calibration are the next steps.
 - Pack-declared decision bands; no hardcoded thresholds in core services.
 - Read-only evidence tools run automatically. State-changing tools require
   approval.
-- Single-use approvals, recorded actor and timestamp, and required rejection
-  reasons.
+- Single-use approvals, recorded actor and timestamp, required rejection reasons.
 - Every case mutation appends an audit entry.
 - Invalid events are dead-lettered rather than partially processed.
 - Secrets come from environment variables or Kubernetes secrets. No keys are
@@ -204,14 +220,18 @@ history, behavioral features, and calibration are the next steps.
 ## Requirements
 
 - Python 3.11 or newer
-- GNU Make
-- Docker with Compose v2 for the full stack (Kafka/Redpanda, Postgres, Redis,
-  Qdrant, Prometheus, Grafana, Jaeger)
-- Training is CPU-only
+- GNU Make (optional; direct Python equivalents are listed below)
+- Docker with Compose v2 for the full stack
+- About 350 MB of free space for the downloaded dataset and converted events,
+  plus space for the parquet dataset and model
 
-Windows: run the commands in Git Bash or WSL. The Makefile uses POSIX commands.
+Windows: run commands in Git Bash or WSL because the Makefile uses POSIX syntax.
 
 ## Getting started
+
+The quickstart needs roughly 400 MB for data and artifacts. If the default drive
+is short on space, set `DATA_DIR` and the matching environment variables as shown
+in the last step.
 
 ### 1. Clone and configure
 
@@ -221,9 +241,6 @@ cd sarathi
 cp .env.example .env
 ```
 
-The `.env` file is optional for local work because the stack has working
-defaults. Replace the database password before deploying anywhere shared.
-
 ### 2. Install the package
 
 ```sh
@@ -232,37 +249,33 @@ source .venv/bin/activate        # Windows: source .venv/Scripts/activate
 make install
 ```
 
-`make install` runs `pip install -e ".[dev]"` and installs pinned runtime and
-development dependencies. The test suite and training pipeline do not need
-Docker.
-
-### 3. Generate data and train the model
+### 3. Download the real dataset and train
 
 ```sh
-make seed
+make data
 make train
 make eval
 ```
 
 Expected outputs:
 
-- `data/packs/payments/` contains events, labels, devices, and merchants.
-- `data/training/payments_fraud.parquet` and a summary JSON are written.
-- `data/models/payments/fraud/` contains the portable model artifact.
-- `mlruns/` contains the MLflow run.
-- `make eval` prints the pack retrieval cases and exits non-zero on failure.
+- `data/packs/card_fraud/creditcard.csv`, `events.jsonl`, `labels.jsonl`, and a
+  manifest recording the source and checksum.
+- `data/training/card_fraud.parquet` and `card_fraud_summary.json`.
+- `data/models/card_fraud/fraud/model.txt` and `metadata.json`.
+- An MLflow run under `mlruns/`.
+- `make eval` runs retrieval cases for every pack and exits non-zero on failure.
 
-`make train` is deterministic for the same seed and input files. Delete
-`data/training/` and `mlruns/` to rebuild from scratch.
+Training takes about 30 seconds on a laptop CPU with four threads.
 
-### 4. Start the full stack
+### 4. Start the stack
 
 ```sh
 make up
 ```
 
-This builds the API and worker images and starts the local services, including
-the API on port 8000. Wait for the health check:
+This builds the API and worker images and starts Redpanda, Redis, Postgres,
+Qdrant, Jaeger, Prometheus, Grafana, and the API on port 8000. Wait for health:
 
 ```sh
 curl -s http://localhost:8000/v1/health
@@ -274,10 +287,9 @@ curl -s http://localhost:8000/v1/health
 make demo
 ```
 
-The demo selects a seeded high-risk event, waits for the API, prints dependency
-health and model metadata, requests a decision, and runs a policy-grounded
-investigation. If the decision opens a case with a write recommendation, it
-prints the pending approval and the CLI command to decide it.
+The demo reads a held-out fraudulent transaction from the real dataset, waits
+for the API, prints dependency health and model metrics, scores the transaction,
+requests a decision, and investigates the resulting case.
 
 ### 6. Exercise the streaming path
 
@@ -285,30 +297,24 @@ prints the pending approval and the CLI command to decide it.
 make publish
 ```
 
-`make publish` replays seeded events onto the broker. The worker consumes them,
-writes cases to Postgres, and publishes prediction records to
-`sarathi.payments.predictions`. Query the cases through the API:
+This replays seeded card transactions onto `sarathi.card_fraud.transaction.v1`.
+The worker consumes them, writes cases to Postgres, and publishes predictions to
+`sarathi.card_fraud.predictions`. Query the cases:
 
 ```sh
-curl -s http://localhost:8000/v1/cases \
-  -H 'X-Tenant-ID: demo-tenant'
+curl -s http://localhost:8000/v1/cases -H 'X-Tenant-ID: demo-tenant'
 ```
 
-Inspect anything that failed validation in the topic's `.dlq` topic.
-
-### 7. Run the API on the host instead
-
-For a faster edit loop, start the dependencies but not the API container:
+### 7. Run the API on the host
 
 ```sh
 docker compose up -d redpanda redis postgres qdrant jaeger
 make run
 ```
 
-`make run` starts Uvicorn with reload on port 8000. The API uses memory
-persistence by default, so cases created through the host process are not shared
-with the containerized worker unless `SARATHI_PERSISTENCE_BACKEND=postgres` is
-set in `.env`.
+The host process uses memory persistence by default. Set
+`SARATHI_PERSISTENCE_BACKEND=postgres` in `.env` to share cases with the
+containerized worker.
 
 ### 8. Stop the stack
 
@@ -316,33 +322,71 @@ set in `.env`.
 make down
 ```
 
-This keeps named volumes. Use `docker compose down -v` to delete them.
+Volumes are kept. Use `docker compose down -v` to delete them.
+
+### Using another data directory
+
+Generated data is large. To keep it off the system drive:
+
+```sh
+make data DATA_DIR=D:/sarathi-data
+make train DATA_DIR=D:/sarathi-data
+SARATHI_DATA_DIR=D:/sarathi-data SARATHI_MODEL_DIR=D:/sarathi-data/models make run
+SARATHI_DATA_DIR=D:/sarathi-data make demo
+```
+
+The Docker stack mounts `./data`; update the compose volume if you relocate data
+for the containerized services.
 
 ## API examples
 
-Score a feature vector:
+Score a transaction with the real model feature contract:
 
 ```sh
 curl -s http://localhost:8000/v1/score \
   -H 'Content-Type: application/json' \
   -d '{
-    "pack": "payments",
+    "pack": "card_fraud",
     "model": "fraud",
     "features": {
-      "amount_paise": 900000,
-      "hour_of_day": 2,
-      "txn_count_1h": 3,
-      "txn_count_24h": 8,
-      "amount_sum_24h": 4500000,
-      "failed_txn_count_24h": 1,
-      "distinct_devices_24h": 2,
-      "device_is_rooted": 1,
-      "merchant_account_age_days": 420
+      "amount_eur": 529.0,
+      "txn_count_1h": 3417,
+      "txn_count_24h": 62140,
+      "amount_sum_1h": 180211.44,
+      "amount_sum_24h": 3109221.7,
+      "v1": -1.359807,
+      "v2": -0.072781,
+      "v3": 2.536347,
+      "v4": 1.378155,
+      "v5": -0.338321,
+      "v6": 0.462388,
+      "v7": 0.239599,
+      "v8": 0.098698,
+      "v9": 0.363787,
+      "v10": 0.090794,
+      "v11": -0.5516,
+      "v12": -0.617801,
+      "v13": -0.99139,
+      "v14": -0.311169,
+      "v15": 1.468177,
+      "v16": -0.470401,
+      "v17": 0.207971,
+      "v18": 0.025791,
+      "v19": 0.403993,
+      "v20": 0.251412,
+      "v21": -0.018307,
+      "v22": 0.277838,
+      "v23": -0.110474,
+      "v24": 0.066928,
+      "v25": 0.128539,
+      "v26": -0.189115,
+      "v27": 0.133558,
+      "v28": -0.021053
     }
   }'
 ```
 
-Apply the decision policy and open a case when the band requires it:
+Apply the decision policy and open a case:
 
 ```sh
 curl -s http://localhost:8000/v1/decisions \
@@ -350,51 +394,62 @@ curl -s http://localhost:8000/v1/decisions \
   -H 'X-Tenant-ID: demo-tenant' \
   -d '{
     "tenant_id": "demo-tenant",
-    "pack": "payments",
+    "pack": "card_fraud",
     "model": "fraud",
     "entity_type": "transaction",
-    "entity_id": "txn_002227151598",
-    "features": {
-      "amount_paise": 900000,
-      "hour_of_day": 2,
-      "txn_count_1h": 3,
-      "txn_count_24h": 8,
-      "amount_sum_24h": 4500000,
-      "failed_txn_count_24h": 1,
-      "distinct_devices_24h": 2,
-      "device_is_rooted": 1,
-      "merchant_account_age_days": 420
-    }
+    "entity_id": "txn_000000000001",
+    "features": { "...": "same feature object as above" }
   }'
 ```
 
-The OpenAPI schema is served at `http://localhost:8000/docs`. Endpoint details
-are in [docs/api.md](docs/api.md).
+The OpenAPI schema is at `http://localhost:8000/docs`; endpoint details are in
+[docs/api.md](docs/api.md).
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
 | `make install` | Install the package and development tools |
+| `make data` | Download and convert the real ULB dataset |
+| `make train` | Build the point-in-time dataset and train the card fraud model |
+| `make eval` | Run pack retrieval cases |
+| `make demo` | Score and investigate a held-out real transaction |
 | `make up` | Build and start the full local stack |
 | `make down` | Stop the stack and keep volumes |
-| `make seed` | Generate synthetic data for installed packs |
-| `make train` | Build the point-in-time dataset and train the fraud model |
-| `make eval` | Run pack retrieval cases |
-| `make demo` | Run the seeded end-to-end decision walkthrough |
-| `make publish` | Replay seeded events onto the broker |
+| `make publish` | Replay card transactions onto the broker |
 | `make worker` | Run the ingestion worker on the host |
 | `make run` | Run the API on the host with reload |
+| `make seed` | Generate the synthetic payments test fixture |
 | `make test` | Run the test suite |
 | `make lint` | Run Ruff checks and formatting verification |
 | `make image` | Build the container image |
 
-Python SDK and CLI examples are in [docs/clients.md](docs/clients.md).
+`make data` and `make train` accept `DATA_DIR=<path>`.
+
+### Without Make
+
+Make is optional. If it is not installed, run the same steps directly:
+
+```sh
+python packs/card_fraud/generator.py --out data/packs/card_fraud
+python -m pipelines.training.card_fraud
+python -m evals.runner
+python -m uvicorn core.api.app:app --host 0.0.0.0 --port 8000
+docker compose up -d --build
+python scripts/demo.py
+python scripts/publish.py
+python -m core.worker
+python -m pytest
+ruff check .
+```
+
+Training accepts `--data-dir`, `--dataset-out`, `--summary-out`, `--model-dir`,
+and `--tracking-uri` for non-default locations.
 
 ## Configuration
 
 Settings use the `SARATHI_` prefix and are read from the environment or a local
-`.env` file. The Compose stack sets working defaults.
+`.env` file. Compose sets working defaults.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -402,13 +457,13 @@ Settings use the `SARATHI_` prefix and are read from the environment or a local
 | `SARATHI_DATABASE_URL` | local Postgres URL | Case and approval database |
 | `SARATHI_PERSISTENCE_BACKEND` | `memory` | `memory` or `postgres` |
 | `SARATHI_POLICY_BACKEND` | `lexical` | `lexical` or `qdrant` retrieval |
+| `SARATHI_DATA_DIR` | `data` | Dataset, reference tables, and demo input |
 | `SARATHI_MODEL_DIR` | `data/models` | Portable model artifacts |
-| `SARATHI_DATA_DIR` | `data` | Generated data and reference tables |
+| `SARATHI_FEATURE_MAX_ENTRIES_PER_KEY` | `500000` | Window state cap per feature group |
 | `SARATHI_OTEL_ENDPOINT` | empty | OTLP HTTP traces; disabled when empty |
 
-The full list, including ports, model paths, and Qdrant settings, is in
-[docs/architecture.md](docs/architecture.md) and `.env.example`. Never commit
-`.env` or credentials.
+The full list is in `.env.example` and [docs/architecture.md](docs/architecture.md).
+Never commit `.env` or credentials.
 
 ## Testing and quality
 
@@ -417,34 +472,34 @@ make test
 make lint
 ```
 
-The suite covers the pack loader, generator, event bus, feature windows,
-training dataset, inference contract, decision policy, cases, investigations,
-approvals, persistence, API, SDK and CLI, retrieval, metrics, and the ingestion
-worker. External services are replaced by fakes in unit tests, so tests need no
-broker or database.
+The suite covers pack loading, conversion of the real dataset, event bus
+validation, window semantics, dataset construction, inference, decisions,
+investigations, approvals, persistence, API, SDK and CLI, retrieval, metrics, and
+the ingestion worker. External services are replaced by fakes, so tests need no
+broker, database, or network. The synthetic payments pack provides approval and
+device-tool coverage that the anonymized card dataset cannot.
 
-Ruff enforces import order, formatting, and common bug patterns. The continuous
-integration workflow runs lint, tests, evaluations, and a container build on
+Continuous integration runs lint, tests, evaluations, and a container build on
 every push and pull request.
 
 ## Deployment
 
 The same image runs the API, worker, seed job, and training job. Kubernetes
 manifests, Terraform for the AWS footprint, and the GitHub Actions workflow live
-under `infra/` and `.github/`. Compose is the local target; Kubernetes expects a
+under `infra/` and `.github/`. Compose is the local target. Kubernetes expects a
 `ReadWriteMany` storage class because the API reads models while jobs write them.
 
-Deployment steps, probes, and scaling notes are in
-[docs/deployment.md](docs/deployment.md). Kubernetes and Terraform assets are
-provided but have not been applied to a live cluster in this repository.
+Steps, probes, and scaling notes are in [docs/deployment.md](docs/deployment.md).
+The Kubernetes and Terraform assets are provided but have not been applied to a
+live cluster in this repository.
 
 ## Repository layout
 
 ```
 core/        shared services, ingestion worker, and REST API
-packs/       domain packs: schemas, features, models, policies, tools, agents
+packs/       card_fraud (real data) and payments (synthetic test fixture)
 clients/     Python SDK and CLI
-pipelines/   training pipelines
+pipelines/   dataset and training pipelines
 evals/       pack evaluation harness
 infra/       Compose, Kubernetes, Terraform, Prometheus, Grafana
 tests/       unit and integration tests
@@ -457,6 +512,7 @@ scripts/     demo and event replay utilities
 | Topic | Document |
 | --- | --- |
 | Component map and known gaps | [docs/architecture.md](docs/architecture.md) |
+| Card fraud pack and data source | [packs/card_fraud/README.md](packs/card_fraud/README.md) |
 | Pack format and validation | [docs/pack-format.md](docs/pack-format.md) |
 | Event bus, topics, and dead letters | [docs/event-bus.md](docs/event-bus.md) |
 | Features and window semantics | [docs/feature-config.md](docs/feature-config.md) |
@@ -474,17 +530,23 @@ scripts/     demo and event replay utilities
 
 ## Known limitations
 
-- The dataset is synthetic. Metrics show the pipeline works end to end; they are
-  not evidence of production fraud performance.
-- Ranking quality is modest, and the current threshold favors precision over
-  recall. A production system needs more history, calibration, and drift checks.
+- The dataset is real but anonymized and old (September 2013). It has no card,
+  customer, merchant, or device identifiers, so features are portfolio-level and
+  reason codes name PCA components rather than business attributes.
+- Precision is about 10% at the current threshold. The held-out period is small
+  (52 fraud cases), so confidence intervals are wide.
+- Thresholds are initial values selected from validation F1, not from an
+  explicit cost model or analyst capacity plan.
+- The synthetic payments pack does not represent live data; it exists for
+  offline tests and approval coverage.
 - Processed event ids are stored per worker process, so multiple worker replicas
   need a shared idempotency store.
 - Policy embeddings use deterministic hashing, not a trained language model.
 - Kubernetes and Terraform assets are not verified against a live cluster.
 - There is no automated schema migration, alert rule set, or load test suite.
 
-## License
+## License and data terms
 
-No license file is included. The repository is public for review; contact the
-author before reuse.
+No license file is included. The repository is public for review. The ULB
+dataset is distributed for research use and is not redistributed here; review the
+source terms before commercial use.

@@ -1,0 +1,18 @@
+api_version: "1"
+agents:
+  - name: card_fraud_supervisor
+    role: supervisor
+    max_steps: 6
+    specialists:
+      - card_fraud_investigator
+  - name: card_fraud_investigator
+    role: specialist
+    max_steps: 4
+    policy: policies/card_fraud_review.md
+    tools:
+      - get_transaction
+    plan:
+      - tool: get_transaction
+        result: transaction
+        args:
+          transaction_id: "$entity_id"

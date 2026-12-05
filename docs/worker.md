@@ -26,9 +26,10 @@ make train
 make publish
 ```
 
-`make publish` replays seeded payment events onto `sarathi.payments.payment.v1`
-for the `demo-tenant` tenant. The worker consumes them, writes cases to
-Postgres, and publishes predictions to `sarathi.payments.predictions`.
+`make publish` replays card transactions onto
+`sarathi.card_fraud.transaction.v1` for the `demo-tenant` tenant. The worker
+consumes them, writes cases to Postgres, and publishes predictions to
+`sarathi.card_fraud.predictions`.
 
 Run it on the host against the local stack with:
 
@@ -51,17 +52,17 @@ Each processed event produces one JSON record:
   "event_id": "evt_8d82ef33dc1e30723011f1835ba9ad33",
   "trace_id": "9c1f4a2b7d3e4f56",
   "tenant_id": "demo-tenant",
-  "pack": "payments",
+  "pack": "card_fraud",
   "model": "fraud",
   "entity_type": "transaction",
-  "entity_id": "txn_002227151598",
-  "probability": 0.71,
-  "threshold": 0.9,
-  "band": "elevated_risk",
+  "entity_id": "txn_000000000001",
+  "probability": 0.99,
+  "threshold": 0.95,
+  "band": "high_risk",
   "action": "open_case",
   "priority": "high",
   "case_id": "case_6b9a0c1d2e3f4a5b6c7d8e9f0a1b2c3d",
-  "model_version": "4fb0295d84514ccc859a78899bf12bec",
+  "model_version": "3932329a20f344e4b36e27f697f89fa8",
   "decided_at": "2026-12-05T10:15:00+00:00"
 }
 ```
@@ -72,8 +73,9 @@ topic instead of producing a prediction.
 
 ## Context joins
 
-Pack events carry identifiers, not reference attributes. `enrichment.yaml`
-declares joins from generated reference tables to named fields:
+Pack events carry identifiers, not reference attributes. A pack can declare
+joins from reference tables to named fields in `enrichment.yaml`. The synthetic
+payments fixture uses this to attach device and merchant attributes:
 
 ```yaml
 api_version: "1"

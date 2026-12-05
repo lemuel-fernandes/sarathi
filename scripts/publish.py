@@ -24,8 +24,8 @@ def read_events(path: Path, limit: int) -> list[dict]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Replay seeded events onto the event bus.")
-    parser.add_argument("--pack", default="payments")
-    parser.add_argument("--event-type", default="payment")
+    parser.add_argument("--pack", default="card_fraud")
+    parser.add_argument("--event-type", default="transaction")
     parser.add_argument("--tenant", default="demo-tenant")
     parser.add_argument("--limit", type=int, default=100)
     parser.add_argument("--file", type=Path, default=None)

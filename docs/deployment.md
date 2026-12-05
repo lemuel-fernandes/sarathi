@@ -47,8 +47,11 @@ unready while a required dependency is unreachable.
 configmap. The example secret is a template and the real `secret.yaml` is
 ignored by git.
 
-The seed and training jobs use the same image and write to the shared claim. Run
-them before relying on scoring. Training requires generated events and labels.
+The jobs use the same image and write to the shared claim. Run them before
+relying on scoring. `make data` downloads the real ULB dataset and converts it;
+training requires those events and labels. The cluster needs network access to
+the Zenodo mirror for the download, or the data must be copied to the claim in
+advance.
 
 ## Terraform
 

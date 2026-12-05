@@ -44,7 +44,9 @@ def build_worker(
     loader = PackLoader(settings.packs_root)
     packs = loader.load_all()
     registry = SchemaRegistry.from_packs(packs, topic_prefix=settings.event_topic_prefix)
-    engine = FeatureEngine.from_packs(packs, clock=clock)
+    engine = FeatureEngine.from_packs(
+        packs, clock=clock, max_entries_per_key=settings.feature_max_entries_per_key
+    )
     enricher = ContextEnricher.from_packs(packs, settings.data_dir)
     models = ModelRegistry(loader, settings.model_dir)
 

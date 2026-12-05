@@ -13,6 +13,7 @@ from core.stream_processor import FeatureEngine
 
 LABEL_COLUMN = "is_fraud"
 EVENT_ID_COLUMN = "event_id"
+ENTITY_ID_COLUMN = "entity_id"
 TIME_COLUMN = "occurred_at"
 
 
@@ -129,18 +130,18 @@ def build_dataset(
         elif set(row_context) != set(context_columns):
             raise DatasetError("entity context shape changed between events")
 
-        vector = engine.compute(
-            EventEnvelope(
-                event_id=event_id,
-                pack=pack.name,
-                event_type=event_type,
-                schema_version=schema_version,
-                tenant_id=tenant_id,
-                ingested_at=occurred_at,
-                trace_id="training",
-                payload=event,
-            )
+        envelope = EventEnvelope(
+            event_id=event_id,
+            pack=pack.name,
+            event_type=event_type,
+            schema_version=schema_version,
+            tenant_id=tenant_id,
+            ingested_at=occurred_at,
+            trace_id="training",
+            payload=event,
         )
+        vector = engine.compute(envelope)
+        _, entity_id = engine.entity_identity(envelope)
         if feature_columns is None:
             feature_columns = list(vector.values)
             overlap = set(context_columns or []) & set(feature_columns)
@@ -153,6 +154,7 @@ def build_dataset(
 
         row = {**vector.values, **row_context}
         row[EVENT_ID_COLUMN] = event_id
+        row[ENTITY_ID_COLUMN] = entity_id
         row[TIME_COLUMN] = event["occurred_at"]
         row[LABEL_COLUMN] = int(labels[event_id])
         rows.append(row)
@@ -160,7 +162,7 @@ def build_dataset(
     assert feature_columns is not None
     all_features = [*feature_columns, *(context_columns or [])]
     frame = pd.DataFrame(rows)
-    ordered = [EVENT_ID_COLUMN, TIME_COLUMN, *all_features, LABEL_COLUMN]
+    ordered = [EVENT_ID_COLUMN, ENTITY_ID_COLUMN, TIME_COLUMN, *all_features, LABEL_COLUMN]
     return Dataset(frame=frame[ordered], feature_columns=all_features)
 
 

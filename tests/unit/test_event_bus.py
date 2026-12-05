@@ -111,7 +111,10 @@ def test_topics_are_versioned_by_major_schema_version(registry: SchemaRegistry) 
     assert spec.topic == "sarathi.payments.payment.v1"
     assert spec.dlq_topic == "sarathi.payments.payment.v1.dlq"
     assert registry.for_topic(spec.topic) is spec
-    assert registry.topics() == ["sarathi.payments.payment.v1"]
+    assert set(registry.topics()) == {
+        "sarathi.card_fraud.transaction.v1",
+        "sarathi.payments.payment.v1",
+    }
 
 
 def test_new_major_version_uses_a_new_topic() -> None:

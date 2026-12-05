@@ -55,7 +55,8 @@ local implementations.
 
 ## Data and state
 
-- Generated pack data lives under `data/packs/<pack>/` and is ignored by git.
+- Downloaded real data and generated fixture data live under `data/packs/<pack>/`
+  and are ignored by git.
 - Model artifacts live under `data/models/<pack>/<model>/` and are ignored.
 - Training datasets and MLflow runs live under `data/training/` and `mlruns/`.
 - Cases and approvals use the memory backend by default and Postgres when
@@ -92,4 +93,6 @@ local implementations.
 - Policy embeddings use deterministic hashing, not a trained language model.
 - There is no anomaly model artifact trained with the declared isolation forest
   or a PyTorch component.
+- The card fraud pack has no entity identifiers, so investigations are limited
+  to the transaction record.
 - Schema migrations, alert rules, and load/chaos tests are not included.

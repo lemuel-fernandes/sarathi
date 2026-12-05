@@ -1,0 +1,111 @@
+api_version: "1"
+entity: transaction
+event_type: transaction
+timestamp_field: occurred_at
+entity_id_field: transaction_id
+features:
+  - name: amount_eur
+    kind: passthrough
+    source: amount_eur
+  - name: txn_count_1h
+    kind: window_count
+    window: 1h
+    group_by: currency
+  - name: amount_sum_1h
+    kind: window_sum
+    window: 1h
+    group_by: currency
+    source: amount_eur
+  - name: txn_count_24h
+    kind: window_count
+    window: 24h
+    group_by: currency
+  - name: amount_sum_24h
+    kind: window_sum
+    window: 24h
+    group_by: currency
+    source: amount_eur
+  - name: v1
+    kind: passthrough
+    source: v1
+  - name: v2
+    kind: passthrough
+    source: v2
+  - name: v3
+    kind: passthrough
+    source: v3
+  - name: v4
+    kind: passthrough
+    source: v4
+  - name: v5
+    kind: passthrough
+    source: v5
+  - name: v6
+    kind: passthrough
+    source: v6
+  - name: v7
+    kind: passthrough
+    source: v7
+  - name: v8
+    kind: passthrough
+    source: v8
+  - name: v9
+    kind: passthrough
+    source: v9
+  - name: v10
+    kind: passthrough
+    source: v10
+  - name: v11
+    kind: passthrough
+    source: v11
+  - name: v12
+    kind: passthrough
+    source: v12
+  - name: v13
+    kind: passthrough
+    source: v13
+  - name: v14
+    kind: passthrough
+    source: v14
+  - name: v15
+    kind: passthrough
+    source: v15
+  - name: v16
+    kind: passthrough
+    source: v16
+  - name: v17
+    kind: passthrough
+    source: v17
+  - name: v18
+    kind: passthrough
+    source: v18
+  - name: v19
+    kind: passthrough
+    source: v19
+  - name: v20
+    kind: passthrough
+    source: v20
+  - name: v21
+    kind: passthrough
+    source: v21
+  - name: v22
+    kind: passthrough
+    source: v22
+  - name: v23
+    kind: passthrough
+    source: v23
+  - name: v24
+    kind: passthrough
+    source: v24
+  - name: v25
+    kind: passthrough
+    source: v25
+  - name: v26
+    kind: passthrough
+    source: v26
+  - name: v27
+    kind: passthrough
+    source: v27
+  - name: v28
+    kind: passthrough
+    source: v28

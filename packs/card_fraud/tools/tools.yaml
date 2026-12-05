@@ -1,0 +1,5 @@
+api_version: "1"
+tools:
+  - name: get_transaction
+    description: Read one anonymized transaction by transaction id.
+    read_only: true

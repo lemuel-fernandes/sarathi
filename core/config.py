@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     event_topic_prefix: str = "sarathi"
 
     health_check_timeout_seconds: float = 0.5
+    feature_max_entries_per_key: int = 500_000
     model_dir: Path = Path("data/models")
     packs_root: Path = Path("packs")
     data_dir: Path = Path("data")

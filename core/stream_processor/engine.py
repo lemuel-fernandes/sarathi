@@ -1,6 +1,7 @@
+from bisect import insort
 from collections import deque
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -45,6 +46,14 @@ class _CompiledFeature:
     timezone: ZoneInfo
 
 
+@dataclass
+class _WindowState:
+    entries: deque[tuple[datetime, Any]] = field(default_factory=deque)
+    total: int | float = 0
+    counts: dict[Any, int] = field(default_factory=dict)
+    last_time: datetime | None = None
+
+
 class FeatureEngine:
     def __init__(
         self,
@@ -64,7 +73,7 @@ class FeatureEngine:
                 )
             self._sets[key] = item
             self._compiled[key] = self._compile(item.config)
-        self._state: dict[tuple[str, str, str, str, str], deque[tuple[datetime, Any]]] = {}
+        self._state: dict[tuple[str, str, str, str, str], _WindowState] = {}
 
     @classmethod
     def from_packs(
@@ -169,35 +178,83 @@ class FeatureEngine:
             definition.name,
             str(group_value),
         )
-        entries = self._state.get(state_key)
-        if entries is None:
-            entries = deque()
-            self._state[state_key] = entries
+        state = self._state.get(state_key)
+        if state is None:
+            state = _WindowState()
+            self._state[state_key] = state
 
         threshold = event_time - (feature.window or timedelta(0))
-        retained = deque(entry for entry in entries if entry[0] >= threshold)
-        self._state[state_key] = retained
-        entries = retained
+        matched = self._matches(payload, definition.filter)
+        late = state.last_time is not None and event_time < state.last_time
 
-        if self._matches(payload, definition.filter):
-            if definition.kind is FeatureKind.WINDOW_COUNT:
-                entries.append((event_time, None))
-            else:
-                value = self._scalar(self._field(payload, definition.source or ""), definition.name)
-                entries.append((event_time, value))
+        if late:
+            self._prune(state, definition, threshold)
+            if matched:
+                # Out-of-order events are rare, so a sorted insert is cheaper
+                # than maintaining a separate structure.
+                value = self._entry_value(definition, payload)
+                entries = list(state.entries)
+                insort(entries, (event_time, value))
+                state.entries = deque(entries)
+                self._add(state, definition, value)
+            active = [entry for entry in state.entries if entry[0] <= event_time]
+            return self._aggregate(definition, active)
+        else:
+            self._prune(state, definition, threshold)
+            if matched:
+                value = self._entry_value(definition, payload)
+                state.entries.append((event_time, value))
+                self._add(state, definition, value)
+            state.last_time = event_time
 
-        if len(entries) > self._max_entries_per_key:
+        if len(state.entries) > self._max_entries_per_key:
             raise FeatureComputationError(
                 f"feature '{definition.name}' exceeded {self._max_entries_per_key} "
                 "entries for one group"
             )
 
-        active = [entry for entry in entries if threshold <= entry[0] <= event_time]
         if definition.kind is FeatureKind.WINDOW_COUNT:
-            return len(active)
+            return len(state.entries)
         if definition.kind is FeatureKind.WINDOW_SUM:
-            return sum(entry[1] for entry in active)
-        return len({entry[1] for entry in active})
+            return state.total
+        return len(state.counts)
+
+    def _entry_value(self, definition: FeatureDefinition, payload: dict[str, Any]) -> Any:
+        if definition.kind is FeatureKind.WINDOW_COUNT:
+            return None
+        return self._scalar(self._field(payload, definition.source or ""), definition.name)
+
+    @staticmethod
+    def _add(
+        state: _WindowState,
+        definition: FeatureDefinition,
+        value: Any,
+    ) -> None:
+        if definition.kind is FeatureKind.WINDOW_COUNT:
+            return
+        if definition.kind is FeatureKind.WINDOW_SUM:
+            state.total += value
+        else:
+            state.counts[value] = state.counts.get(value, 0) + 1
+
+    @staticmethod
+    def _prune(state: _WindowState, definition: FeatureDefinition, threshold: datetime) -> None:
+        while state.entries and state.entries[0][0] < threshold:
+            _, expired = state.entries.popleft()
+            if definition.kind is FeatureKind.WINDOW_SUM:
+                state.total -= expired
+            elif definition.kind is FeatureKind.WINDOW_DISTINCT:
+                state.counts[expired] = state.counts.get(expired, 0) - 1
+                if state.counts[expired] <= 0:
+                    del state.counts[expired]
+
+    @staticmethod
+    def _aggregate(definition: FeatureDefinition, entries: list[tuple[datetime, Any]]) -> Any:
+        if definition.kind is FeatureKind.WINDOW_COUNT:
+            return len(entries)
+        if definition.kind is FeatureKind.WINDOW_SUM:
+            return sum(entry[1] for entry in entries)
+        return len({entry[1] for entry in entries})
 
     def _precheck_fields(
         self, compiled: tuple[_CompiledFeature, ...], payload: dict[str, Any], event_id: str

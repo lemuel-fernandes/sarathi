@@ -13,7 +13,11 @@ spec:
       containers:
         - name: seed
           image: ghcr.io/lemuel-fernandes/sarathi-api:latest
-          command: ["python", "-m", "core.pack_loader.seed", "payments"]
+          command:
+            - python
+            - packs/card_fraud/generator.py
+            - --out
+            - /app/data/packs/card_fraud
           envFrom:
             - configMapRef:
                 name: sarathi-config
@@ -51,7 +55,7 @@ spec:
       containers:
         - name: train
           image: ghcr.io/lemuel-fernandes/sarathi-api:latest
-          command: ["python", "-m", "pipelines.training.train"]
+          command: ["python", "-m", "pipelines.training.card_fraud"]
           envFrom:
             - configMapRef:
                 name: sarathi-config

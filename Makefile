@@ -1,4 +1,6 @@
-.PHONY: install up down demo run worker publish test lint seed train eval image
+DATA_DIR ?= data
+
+.PHONY: install up down demo run worker publish test lint seed data train eval image
 
 install:
 	python -m pip install -e ".[dev]"
@@ -30,10 +32,17 @@ lint:
 	mypy core
 
 seed:
-	python -m core.pack_loader.seed
+	python -m core.pack_loader.seed payments
+
+data:
+	python packs/card_fraud/generator.py --out $(DATA_DIR)/packs/card_fraud
 
 train:
-	python -m pipelines.training.train
+	python -m pipelines.training.card_fraud \
+		--data-dir $(DATA_DIR)/packs/card_fraud \
+		--dataset-out $(DATA_DIR)/training/card_fraud.parquet \
+		--summary-out $(DATA_DIR)/training/card_fraud_summary.json \
+		--model-dir $(DATA_DIR)/models/card_fraud/fraud
 
 eval:
 	python -m evals.runner

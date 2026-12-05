@@ -71,8 +71,9 @@ def test_packs_endpoint_lists_payments(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.headers["X-Request-ID"] == "req-packs"
     packs = response.json()["packs"]
-    assert [pack["name"] for pack in packs] == ["payments"]
-    assert packs[0]["event_types"] == ["payment"]
+    assert [pack["name"] for pack in packs] == ["card_fraud", "payments"]
+    assert packs[0]["event_types"] == ["transaction"]
+    assert packs[1]["event_types"] == ["payment"]
 
 
 def test_score_endpoint_returns_reasons(client: TestClient) -> None:
