@@ -14,6 +14,11 @@ htmlcov/
 .mlruns/
 mlruns/
 artifacts/
+infra/k8s/secret.yaml
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/crash.log
 data/
 *.parquet
 .DS_Store

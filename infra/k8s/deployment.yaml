@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sarathi-api
+  namespace: sarathi
+  labels:
+    app: sarathi-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sarathi-api
+  template:
+    metadata:
+      labels:
+        app: sarathi-api
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: api
+          image: ghcr.io/lemuel-fernandes/sarathi-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: sarathi-config
+            - secretRef:
+                name: sarathi-secrets
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sarathi-data
+        - name: tmp
+          emptyDir: {}

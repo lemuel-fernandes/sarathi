@@ -12,7 +12,11 @@ COPY pipelines ./pipelines
 COPY evals ./evals
 COPY clients ./clients
 COPY packs ./packs
-RUN pip install .
+RUN pip install . \
+    && useradd --create-home --uid 10001 app \
+    && chown -R app:app /app
+
+USER app
 
 EXPOSE 8000
 

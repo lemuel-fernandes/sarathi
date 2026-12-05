@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sarathi-config
+  namespace: sarathi
+data:
+  SARATHI_ENVIRONMENT: production
+  SARATHI_LOG_LEVEL: INFO
+  SARATHI_PACKS_ROOT: /app/packs
+  SARATHI_MODEL_DIR: /app/data/models
+  SARATHI_DATA_DIR: /app/data
+  SARATHI_BROKER_BOOTSTRAP: redpanda:9092
+  SARATHI_REDIS_URL: redis://redis:6379/0
+  MLFLOW_TRACKING_URI: file:///app/data/mlruns

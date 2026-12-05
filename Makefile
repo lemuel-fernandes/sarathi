@@ -1,4 +1,4 @@
-.PHONY: install up down demo run test lint seed train eval
+.PHONY: install up down demo run test lint seed train eval image
 
 install:
 	python -m pip install -e ".[dev]"
@@ -31,3 +31,6 @@ train:
 
 eval:
 	python -m evals.runner
+
+image:
+	docker build -t sarathi-api:local .

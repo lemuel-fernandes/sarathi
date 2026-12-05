@@ -1,0 +1,75 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sarathi-seed
+  namespace: sarathi
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: seed
+          image: ghcr.io/lemuel-fernandes/sarathi-api:latest
+          command: ["python", "-m", "core.pack_loader.seed", "payments"]
+          envFrom:
+            - configMapRef:
+                name: sarathi-config
+            - secretRef:
+                name: sarathi-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sarathi-data
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sarathi-train
+  namespace: sarathi
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: train
+          image: ghcr.io/lemuel-fernandes/sarathi-api:latest
+          command: ["python", "-m", "pipelines.training.train"]
+          envFrom:
+            - configMapRef:
+                name: sarathi-config
+            - secretRef:
+                name: sarathi-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sarathi-data
+        - name: tmp
+          emptyDir: {}
