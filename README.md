@@ -34,7 +34,8 @@ scoring with reason codes. Pack-owned decision bands turn scores into tenant-sco
 with an audit trail. A pack-configured investigation runtime gathers evidence with read-only
 tools, retrieves policy citations, and routes state-changing actions through human
 approvals. The REST API exposes health, pack, model, scoring, decision, case, investigation,
-and approval endpoints. The CLI, SDK, deployment, and observability layers arrive in later
+and approval endpoints. A Python SDK and CLI cover health, scoring, decisions, cases,
+investigations, and approvals. Deployment, observability, and load validation arrive in later
 milestones.
 
 ## Requirements
@@ -127,7 +128,8 @@ Model artifacts and scoring are documented in [docs/inference.md](docs/inference
 endpoints and request shapes are documented in [docs/api.md](docs/api.md). Decision bands
 and case lifecycle are documented in [docs/decisions.md](docs/decisions.md). Investigation,
 tools, and approvals are documented in [docs/agents.md](docs/agents.md). Pack retrieval cases
-and the evaluation runner are documented in [docs/evals.md](docs/evals.md).
+and the evaluation runner are documented in [docs/evals.md](docs/evals.md). SDK and CLI
+usage are documented in [docs/clients.md](docs/clients.md).
 
 ## Development
 

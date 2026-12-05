@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 dependencies = [
     "confluent-kafka==2.6.1",
     "fastapi==0.115.6",
+    "httpx==0.28.1",
     "jsonschema==4.23.0",
     "lightgbm==4.5.0",
     "mlflow==2.19.0",
@@ -27,14 +28,16 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "httpx==0.28.1",
     "mypy==1.14.0",
     "pytest==8.3.4",
     "ruff==0.8.4",
 ]
 
 [tool.setuptools.packages.find]
-include = ["core*", "pipelines*", "evals*"]
+include = ["core*", "pipelines*", "evals*", "clients*"]
+
+[project.scripts]
+sarathi = "clients.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -9,6 +9,8 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY core ./core
 COPY pipelines ./pipelines
+COPY evals ./evals
+COPY clients ./clients
 COPY packs ./packs
 RUN pip install .
 
