@@ -98,7 +98,8 @@ Rejections require a reason of at least 10 characters. An approval can be
 decided once. Approval executes the write tool, resolves the case, and appends
 an audit entry. Rejection returns the case to `in_review`.
 
-Approvals and cases are tenant-scoped and currently in memory.
+Approvals and cases are tenant-scoped. Both use the configured persistence
+backend; see [docs/persistence.md](docs/persistence.md).
 
 ## Retrieval
 
@@ -115,5 +116,5 @@ store adapter can replace it without changing the case evidence contract.
 - The planner is deterministic and follows the configured plan; it is not a
   free-form model.
 - Policy retrieval is lexical and English-only.
-- Cases, approvals, and device freeze state are in memory.
+- Cases and approvals can be SQL-backed; device freeze state is in memory.
 - There is no queue, retry policy, or scheduler for investigations yet.

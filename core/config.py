@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -28,6 +29,7 @@ class Settings(BaseSettings):
     model_dir: Path = Path("data/models")
     packs_root: Path = Path("packs")
     data_dir: Path = Path("data")
+    persistence_backend: Literal["memory", "postgres"] = "memory"
 
 
 @lru_cache

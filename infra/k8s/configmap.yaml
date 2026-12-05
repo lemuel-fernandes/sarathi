@@ -11,4 +11,5 @@ data:
   SARATHI_DATA_DIR: /app/data
   SARATHI_BROKER_BOOTSTRAP: redpanda:9092
   SARATHI_REDIS_URL: redis://redis:6379/0
+  SARATHI_PERSISTENCE_BACKEND: postgres
   MLFLOW_TRACKING_URI: file:///app/data/mlruns

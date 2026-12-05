@@ -20,9 +20,11 @@ dependencies = [
     "prometheus-client==0.21.1",
     "pydantic==2.10.4",
     "pydantic-settings==2.7.0",
+    "psycopg[binary]==3.2.3",
     "pyarrow==18.1.0",
     "pyyaml==6.0.2",
     "scikit-learn==1.6.0",
+    "sqlalchemy==2.0.36",
     "tzdata==2024.2",
     "uvicorn[standard]==0.34.0",
 ]

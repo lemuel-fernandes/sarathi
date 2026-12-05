@@ -16,6 +16,12 @@ from core.inference.registry import ModelRegistry
 from core.logging import configure_logging
 from core.observability import MetricsMiddleware
 from core.pack_loader import PackLoader
+from core.persistence import (
+    PostgresApprovalRepository,
+    PostgresCaseRepository,
+    build_engine,
+    create_schema,
+)
 from core.tools import PackDataStore, ToolService
 
 
@@ -33,12 +39,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     packs = pack_loader.load_all()
     app.state.packs = packs
     app.state.model_registry = ModelRegistry(pack_loader, settings.model_dir)
-    app.state.case_repository = InMemoryCaseRepository()
+    if settings.persistence_backend == "postgres":
+        engine = build_engine(settings.database_url)
+        create_schema(engine)
+        app.state.case_repository = PostgresCaseRepository(engine)
+        app.state.approval_repository = PostgresApprovalRepository(engine)
+    else:
+        app.state.case_repository = InMemoryCaseRepository()
+        app.state.approval_repository = InMemoryApprovalRepository()
     app.state.decision_service = DecisionService(
         app.state.model_registry, app.state.case_repository
     )
     tool_service = ToolService(PackDataStore(settings.data_dir))
-    app.state.approval_repository = InMemoryApprovalRepository()
     app.state.approval_service = ApprovalService(
         app.state.approval_repository,
         app.state.case_repository,

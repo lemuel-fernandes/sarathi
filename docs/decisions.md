@@ -41,8 +41,9 @@ Statuses are `open`, `in_review`, `awaiting_approval`, `resolved`, and
 `dismissed`. Case data is tenant-scoped: a request for another tenant's case
 returns `404`.
 
-The current repository is in memory. Cases are lost when the API restarts;
-durable storage belongs to a later persistence milestone.
+The default repository is in memory and cases are lost when the API restarts. Set
+`SARATHI_PERSISTENCE_BACKEND=postgres` to store cases in Postgres; see
+[docs/persistence.md](docs/persistence.md).
 
 ## Endpoints
 

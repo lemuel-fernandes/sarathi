@@ -102,6 +102,10 @@ local `.env` file. The compose stack has defaults for all of them.
 | `SARATHI_BROKER_CONSUMER_GROUP` | `sarathi-consumers` | Consumer group id |
 | `SARATHI_EVENT_TOPIC_PREFIX` | `sarathi` | Event topic name prefix |
 | `SARATHI_HEALTH_CHECK_TIMEOUT_SECONDS` | `0.5` | Timeout for each dependency check |
+| `SARATHI_MODEL_DIR` | `data/models` | Portable model artifacts |
+| `SARATHI_PACKS_ROOT` | `packs` | Pack directory |
+| `SARATHI_DATA_DIR` | `data` | Generated pack data and MLflow runs |
+| `SARATHI_PERSISTENCE_BACKEND` | `memory` | Case and approval storage: `memory` or `postgres` |
 
 Secrets belong in `.env`, which is ignored by git, or in the process environment.
 
@@ -132,6 +136,7 @@ and the evaluation runner are documented in [docs/evals.md](docs/evals.md). SDK 
 usage are documented in [docs/clients.md](docs/clients.md). Metrics, dashboards, and local
 monitoring are documented in [docs/observability.md](docs/observability.md). Container,
 Kubernetes, Terraform, and CI setup are documented in [docs/deployment.md](docs/deployment.md).
+Case and approval storage modes are documented in [docs/persistence.md](docs/persistence.md).
 
 ## Development
 
