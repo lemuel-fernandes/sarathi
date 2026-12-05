@@ -26,6 +26,7 @@ make up
 
 - Prometheus: http://localhost:9090
 - Grafana: http://localhost:3000
+- Jaeger: http://localhost:16686
 - API metrics: http://localhost:8000/metrics
 
 Grafana requires `GRAFANA_ADMIN_PASSWORD`; the example file sets a development
@@ -42,9 +43,15 @@ The API writes one JSON object per line with level, logger, message, timestamp,
 and request context. Client `X-Request-ID` headers are preserved in responses;
 the request id is available to handlers through `request.state`.
 
+## Tracing
+
+Set `SARATHI_OTEL_ENDPOINT` to an OTLP HTTP trace endpoint to enable FastAPI
+instrumentation. Compose points it at Jaeger (`http://jaeger:4318/v1/traces`).
+The service name comes from `SARATHI_OTEL_SERVICE_NAME`; when the endpoint is
+empty, tracing is not initialised.
+
 ## Limits
 
-- No trace export or collector is configured yet.
 - No alert rules, SLO burn-rate dashboards, or on-call runbooks are included.
 - Metrics are per process; a multi-replica deployment needs Prometheus to scrape
   every pod and aggregate across instances.

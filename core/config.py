@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     packs_root: Path = Path("packs")
     data_dir: Path = Path("data")
     persistence_backend: Literal["memory", "postgres"] = "memory"
+    otel_endpoint: str | None = None
+    otel_service_name: str = "sarathi-api"
 
 
 @lru_cache

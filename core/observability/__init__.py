@@ -5,6 +5,7 @@ from core.observability.metrics import (
     INVESTIGATION_COUNT,
     MetricsMiddleware,
 )
+from core.observability.tracing import configure_tracing
 
 __all__ = [
     "APPROVAL_COUNT",
@@ -12,4 +13,5 @@ __all__ = [
     "DECISION_COUNT",
     "INVESTIGATION_COUNT",
     "MetricsMiddleware",
+    "configure_tracing",
 ]

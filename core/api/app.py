@@ -14,7 +14,7 @@ from core.config import Settings, get_settings
 from core.decisions import DecisionService, InMemoryCaseRepository
 from core.inference.registry import ModelRegistry
 from core.logging import configure_logging
-from core.observability import MetricsMiddleware
+from core.observability import MetricsMiddleware, configure_tracing
 from core.pack_loader import PackLoader
 from core.persistence import (
     PostgresApprovalRepository,
@@ -71,6 +71,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(scoring_router)
     app.include_router(cases_router)
     app.include_router(investigation_router)
+
+    provider = configure_tracing(settings.otel_service_name, settings.otel_endpoint)
+    if provider is not None:
+        from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+        FastAPIInstrumentor.instrument_app(app, tracer_provider=provider)
     return app
 
 
