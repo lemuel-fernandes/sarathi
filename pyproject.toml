@@ -34,7 +34,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["core*", "pipelines*"]
+include = ["core*", "pipelines*", "evals*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

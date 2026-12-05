@@ -4,6 +4,32 @@ from dataclasses import dataclass
 from core.pack_loader import Pack
 
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
+STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "for",
+    "from",
+    "in",
+    "is",
+    "it",
+    "of",
+    "on",
+    "or",
+    "that",
+    "the",
+    "to",
+    "was",
+    "what",
+    "when",
+    "which",
+    "with",
+}
 POLICY_ID_PATTERN = re.compile(r"^Policy ID:\s*(\S+)", re.MULTILINE)
 SECTION_PATTERN = re.compile(r"^##\s+(.+)$", re.MULTILINE)
 
@@ -40,15 +66,22 @@ class PolicyRetriever:
         return cls(chunks)
 
     def search(self, query: str, limit: int = 3) -> list[PolicyChunk]:
-        terms = set(TOKEN_PATTERN.findall(query.lower()))
+        terms = self._terms(query)
         scored = []
         for chunk in self._chunks:
-            haystack = f"{chunk.document_id} {chunk.section} {chunk.text}".lower()
-            tokens = set(TOKEN_PATTERN.findall(haystack))
-            score = len(terms & tokens)
+            haystack = f"{chunk.document_id} {chunk.section} {chunk.text}"
+            score = len(terms & self._terms(haystack))
             if chunk.section.lower() in query.lower():
                 score += 2
             if score:
                 scored.append((score, chunk.document_id, chunk.section, chunk))
         scored.sort(key=lambda item: (-item[0], item[1], item[2]))
         return [item[3] for item in scored[:limit]]
+
+    @staticmethod
+    def _terms(text: str) -> set[str]:
+        return {
+            token
+            for token in TOKEN_PATTERN.findall(text.lower())
+            if len(token) > 2 and token not in STOPWORDS
+        }

@@ -75,6 +75,7 @@ with reload on port 8000 against the local stack.
 | `make lint` | Run Ruff and mypy |
 | `make seed` | Generate seeded synthetic data for installed packs |
 | `make train` | Build the point-in-time dataset and train the payments fraud model |
+| `make eval` | Run pack policy retrieval cases |
 
 ## Health
 
@@ -125,7 +126,8 @@ training metrics, and MLflow usage are documented in [docs/training.md](docs/tra
 Model artifacts and scoring are documented in [docs/inference.md](docs/inference.md). API
 endpoints and request shapes are documented in [docs/api.md](docs/api.md). Decision bands
 and case lifecycle are documented in [docs/decisions.md](docs/decisions.md). Investigation,
-tools, and approvals are documented in [docs/agents.md](docs/agents.md).
+tools, and approvals are documented in [docs/agents.md](docs/agents.md). Pack retrieval cases
+and the evaluation runner are documented in [docs/evals.md](docs/evals.md).
 
 ## Development
 

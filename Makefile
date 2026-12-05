@@ -1,4 +1,4 @@
-.PHONY: install up down demo run test lint seed train
+.PHONY: install up down demo run test lint seed train eval
 
 install:
 	python -m pip install -e ".[dev]"
@@ -28,3 +28,6 @@ seed:
 
 train:
 	python -m pipelines.training.train
+
+eval:
+	python -m evals.runner
