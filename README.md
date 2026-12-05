@@ -27,7 +27,8 @@ health endpoint, the local stack, the pack loader, the first domain pack, and th
 The payments pack includes event and entity schemas, feature and model declarations,
 synthetic policies, tool and agent configuration, and a seeded data generator. The event bus
 provides versioned topics, schema validation, idempotent consumption, and dead-letter
-handling. Scoring, the REST API surface, CLI, SDK, and agent runtime arrive in later
+handling. The stream processor computes pack-defined features over tenant-scoped event-time
+windows. Scoring, the REST API surface, CLI, SDK, and agent runtime arrive in later
 milestones.
 
 ## Requirements
@@ -111,7 +112,8 @@ docs/        quickstart, architecture, guides, ADRs, and runbook
 `packs/payments/` is the current domain pack. The pack manifest format, validation rules,
 and generator contract are documented in [docs/pack-format.md](docs/pack-format.md). Topic
 naming, envelopes, schema versioning, delivery behavior, and dead letters are documented in
-[docs/event-bus.md](docs/event-bus.md).
+[docs/event-bus.md](docs/event-bus.md). Feature definitions and window semantics are
+documented in [docs/feature-config.md](docs/feature-config.md).
 
 ## Development
 

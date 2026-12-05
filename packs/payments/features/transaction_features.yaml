@@ -1,12 +1,16 @@
 api_version: "1"
 entity: transaction
+event_type: payment
+timestamp_field: occurred_at
 features:
   - name: amount_paise
     kind: passthrough
     source: amount_paise
   - name: hour_of_day
-    kind: derived
-    expression: "hour(occurred_at, 'Asia/Kolkata')"
+    kind: time_part
+    source: occurred_at
+    part: hour
+    timezone: Asia/Kolkata
   - name: txn_count_1h
     kind: window_count
     window: 1h
@@ -24,7 +28,9 @@ features:
     kind: window_count
     window: 24h
     group_by: payer_account_id
-    filter: "status == 'failed'"
+    filter:
+      field: status
+      equals: failed
   - name: distinct_devices_24h
     kind: window_distinct
     window: 24h
