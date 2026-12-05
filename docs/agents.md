@@ -108,8 +108,16 @@ Policy retrieval splits pack Markdown on level-two headings, extracts the
 features, agent policy name, and a review query. It returns structured excerpts
 with document id, section, and text.
 
-This is a deterministic lexical retriever, not an embedding index. A vector
-store adapter can replace it without changing the case evidence contract.
+The default backend is deterministic lexical retrieval. Set
+`SARATHI_POLICY_BACKEND=qdrant` to index policy chunks in Qdrant over its HTTP
+API. The Qdrant adapter uses a hashing embedder: tokens are hashed into a fixed
+128-dimensional signed vector and cosine-ranked. The collection for a pack is
+rebuilt when the pack is first used, so a long-running process picks up policy
+edits after restart.
+
+Compose starts Qdrant and points the API at it. The adapter needs no native
+gRPC client, so it runs on hosts with strict DLL policies. See
+`core/policies/qdrant.py` and `docs/observability.md` for service URLs.
 
 ## Limits
 

@@ -12,4 +12,6 @@ data:
   SARATHI_BROKER_BOOTSTRAP: redpanda:9092
   SARATHI_REDIS_URL: redis://redis:6379/0
   SARATHI_PERSISTENCE_BACKEND: postgres
+  SARATHI_POLICY_BACKEND: qdrant
+  SARATHI_QDRANT_URL: http://qdrant:6333
   MLFLOW_TRACKING_URI: file:///app/data/mlruns

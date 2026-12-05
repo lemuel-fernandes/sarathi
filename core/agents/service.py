@@ -22,7 +22,7 @@ from core.decisions.models import (
 )
 from core.decisions.repository import CaseRepository
 from core.pack_loader import Pack, PackRegistry
-from core.policies import PolicyRetriever
+from core.policies import PolicyRetriever, PolicySearch
 from core.tools.service import ToolExecutionError, ToolService
 
 
@@ -55,13 +55,15 @@ class InvestigationService:
         tools: ToolService,
         approvals: ApprovalService,
         clock: Callable[[], datetime] | None = None,
+        retriever_factory: Callable[[Pack], PolicySearch] | None = None,
     ) -> None:
         self._packs = packs
         self._cases = cases
         self._tools = tools
         self._approvals = approvals
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._retrievers: dict[str, PolicyRetriever] = {}
+        self._retriever_factory = retriever_factory or PolicyRetriever.from_pack
+        self._retrievers: dict[str, PolicySearch] = {}
 
     def investigate(self, tenant_id: str, case_id: str) -> InvestigationOutcome:
         case = self._cases.get(tenant_id, case_id)
@@ -226,7 +228,7 @@ class InvestigationService:
 
     def _citations(self, pack: Pack, case: Case, agent: AgentSpec) -> list[CaseCitation]:
         if pack.name not in self._retrievers:
-            self._retrievers[pack.name] = PolicyRetriever.from_pack(pack)
+            self._retrievers[pack.name] = self._retriever_factory(pack)
         query = " ".join(
             [
                 (agent.policy or "").replace("/", " ").replace("_", " "),

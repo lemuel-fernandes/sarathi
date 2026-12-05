@@ -106,6 +106,9 @@ local `.env` file. The compose stack has defaults for all of them.
 | `SARATHI_PACKS_ROOT` | `packs` | Pack directory |
 | `SARATHI_DATA_DIR` | `data` | Generated pack data and MLflow runs |
 | `SARATHI_PERSISTENCE_BACKEND` | `memory` | Case and approval storage: `memory` or `postgres` |
+| `SARATHI_POLICY_BACKEND` | `lexical` | Policy retrieval: `lexical` or `qdrant` |
+| `SARATHI_QDRANT_URL` | `http://localhost:6333` | Qdrant HTTP endpoint |
+| `SARATHI_OTEL_ENDPOINT` | empty | OTLP HTTP trace endpoint; tracing is off when empty |
 
 Secrets belong in `.env`, which is ignored by git, or in the process environment.
 

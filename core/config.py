@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     persistence_backend: Literal["memory", "postgres"] = "memory"
     otel_endpoint: str | None = None
     otel_service_name: str = "sarathi-api"
+    policy_backend: Literal["lexical", "qdrant"] = "lexical"
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_api_key: str | None = None
 
 
 @lru_cache

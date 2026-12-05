@@ -57,11 +57,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         tool_service,
         packs,
     )
+    retriever_factory = None
+    if settings.policy_backend == "qdrant":
+        import httpx
+
+        from core.policies.qdrant import QdrantPolicyRetriever
+
+        headers = {"api-key": settings.qdrant_api_key} if settings.qdrant_api_key else {}
+        qdrant = httpx.Client(
+            base_url=settings.qdrant_url.rstrip("/"),
+            headers=headers,
+            timeout=10.0,
+        )
+
+        def retriever_factory(pack):
+            return QdrantPolicyRetriever.from_pack(pack, qdrant)
+
     app.state.investigation_service = InvestigationService(
         packs,
         app.state.case_repository,
         tool_service,
         app.state.approval_service,
+        retriever_factory=retriever_factory,
     )
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(MetricsMiddleware)

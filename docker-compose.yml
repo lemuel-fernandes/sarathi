@@ -60,6 +60,13 @@ services:
       timeout: 3s
       retries: 10
 
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
   jaeger:
     image: jaegertracing/all-in-one:1.62.0
     environment:
@@ -109,6 +116,8 @@ services:
       SARATHI_DATA_DIR: /app/data
       SARATHI_PERSISTENCE_BACKEND: postgres
       SARATHI_OTEL_ENDPOINT: http://jaeger:4318/v1/traces
+      SARATHI_POLICY_BACKEND: qdrant
+      SARATHI_QDRANT_URL: http://qdrant:6333
       SARATHI_OTEL_SERVICE_NAME: sarathi-api
     ports:
       - "8000:8000"
@@ -138,3 +147,4 @@ volumes:
   postgres-data:
   prometheus-data:
   grafana-data:
+  qdrant-data:
