@@ -81,7 +81,9 @@ the Grafana dashboard is provisioned read-only.
 
 ## Verification status
 
-Docker is not installed on the development machine used for this repository, so
-Compose, image execution, and the Kubernetes manifests have not been run here.
-Terraform is likewise unverified against a live AWS account. The application,
-tests, evaluation runner, and static configuration parsing are verified.
+The Docker CLI was not available on PATH in the environment used to prepare this
+repository, so Compose, image execution, and the Kubernetes manifests have not
+been run here. Terraform is likewise unverified against a live AWS account. The
+application, tests, evaluation runner, and static configuration parsing are
+verified. Run `docker compose config` and `docker compose up --build` after
+opening a shell that can reach Docker to complete deployment verification.

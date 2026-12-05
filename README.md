@@ -142,6 +142,8 @@ usage are documented in [docs/clients.md](docs/clients.md). Metrics, dashboards,
 monitoring are documented in [docs/observability.md](docs/observability.md). Container,
 Kubernetes, Terraform, and CI setup are documented in [docs/deployment.md](docs/deployment.md).
 Case and approval storage modes are documented in [docs/persistence.md](docs/persistence.md).
+The component map, data flow, governance controls, and known gaps are in
+[docs/architecture.md](docs/architecture.md).
 
 ## Development
 
