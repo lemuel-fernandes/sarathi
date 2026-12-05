@@ -14,6 +14,9 @@ The API is a FastAPI service. Interactive OpenAPI documentation is served at
 | `POST` | `/v1/decisions` | Score and apply the pack decision policy |
 | `GET` | `/v1/cases` | List tenant cases |
 | `GET` | `/v1/cases/{case_id}` | Read a tenant case |
+| `POST` | `/v1/cases/{case_id}/investigate` | Gather evidence, citations, and a recommendation |
+| `GET` | `/v1/approvals` | List tenant approvals |
+| `POST` | `/v1/approvals/{approval_id}/decision` | Approve or reject a gated action |
 
 All responses include an `X-Request-ID` header. A caller-supplied `X-Request-ID`
 is reused; otherwise the service generates one.
@@ -76,7 +79,8 @@ The score endpoint needs a trained artifact. Run `make seed` and `make train`
 before calling it. In Compose, `./data` is mounted at `/app/data`, and
 `SARATHI_MODEL_DIR` points there. Decision and case endpoints also require an
 `X-Tenant-ID` header. Decision bands and case fields are documented in
-[docs/decisions.md](docs/decisions.md).
+[docs/decisions.md](docs/decisions.md). Investigations, policy retrieval, and approvals
+are documented in [docs/agents.md](docs/agents.md).
 
 ## OpenAPI
 

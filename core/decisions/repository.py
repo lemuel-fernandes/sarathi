@@ -7,6 +7,9 @@ class CaseRepository:
     def add(self, case: Case) -> None:
         raise NotImplementedError
 
+    def update(self, case: Case) -> None:
+        raise NotImplementedError
+
     def get(self, tenant_id: str, case_id: str) -> Case | None:
         raise NotImplementedError
 
@@ -29,6 +32,12 @@ class InMemoryCaseRepository(CaseRepository):
         key = (case.tenant_id, case.id)
         if key in self._cases:
             raise ValueError(f"case '{case.id}' already exists for tenant")
+        self._cases[key] = case
+
+    def update(self, case: Case) -> None:
+        key = (case.tenant_id, case.id)
+        if key not in self._cases:
+            raise ValueError(f"case '{case.id}' does not exist for tenant")
         self._cases[key] = case
 
     def get(self, tenant_id: str, case_id: str) -> Case | None:

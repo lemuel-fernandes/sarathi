@@ -30,6 +30,32 @@ class AuditEntry(BaseModel):
     detail: str
 
 
+class CaseEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tool: str
+    summary: str
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+class CaseCitation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: str
+    section: str
+    excerpt: str
+
+
+class Investigation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    agent: str
+    steps: list[CaseEvidence] = Field(default_factory=list)
+    citations: list[CaseCitation] = Field(default_factory=list)
+    recommendation: str
+    rationale: str
+
+
 class Case(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -48,6 +74,8 @@ class Case(BaseModel):
     threshold: float
     reasons: list[CaseReason] = Field(default_factory=list)
     audit: list[AuditEntry] = Field(default_factory=list)
+    investigation: Investigation | None = None
+    approval_id: str | None = None
     created_at: datetime
     updated_at: datetime
 

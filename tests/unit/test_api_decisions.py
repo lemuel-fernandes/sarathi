@@ -58,6 +58,33 @@ def write_model_artifact(model_dir: Path) -> None:
     )
 
 
+def write_pack_data(root: Path) -> None:
+    directory = root / "packs" / "payments"
+    directory.mkdir(parents=True)
+    event = {
+        "event_id": "evt_1",
+        "transaction_id": "txn_1",
+        "event_type": "payment",
+        "occurred_at": "2026-09-01T02:00:00+05:30",
+        "amount_paise": 9_000_000,
+        "currency": "INR",
+        "status": "success",
+        "channel": "upi",
+        "payer_account_id": "acct_0123456789",
+        "merchant_id": "mer_1",
+        "device_id": "dev_1",
+    }
+    (directory / "events.jsonl").write_text(json.dumps(event) + "\n", encoding="utf-8")
+    (directory / "devices.jsonl").write_text(
+        json.dumps({"device_id": "dev_1", "platform": "android", "is_rooted": True}) + "\n",
+        encoding="utf-8",
+    )
+    (directory / "merchants.jsonl").write_text(
+        json.dumps({"merchant_id": "mer_1", "account_age_days": 500}) + "\n",
+        encoding="utf-8",
+    )
+
+
 def write_test_packs(root: Path) -> Path:
     packs_root = root / "packs"
     pack_dir = packs_root / "payments"
@@ -91,7 +118,14 @@ def client(tmp_path: Path) -> TestClient:
     packs_root = write_test_packs(tmp_path)
     model_dir = tmp_path / "models"
     write_model_artifact(model_dir / "payments" / "fraud")
-    app = create_app(Settings(packs_root=packs_root, model_dir=model_dir))
+    write_pack_data(tmp_path / "data")
+    app = create_app(
+        Settings(
+            packs_root=packs_root,
+            model_dir=model_dir,
+            data_dir=tmp_path / "data",
+        )
+    )
     return TestClient(app)
 
 
@@ -140,6 +174,45 @@ def test_low_score_returns_clear(client: TestClient) -> None:
     body = response.json()
     assert body["action"] == "clear"
     assert body["case"] is None
+
+
+def test_investigation_and_approval_flow(client: TestClient) -> None:
+    decision = client.post(
+        "/v1/decisions",
+        headers={"X-Tenant-ID": "tenant-a"},
+        json={
+            "pack": "payments",
+            "entity_id": "txn_1",
+            "event_id": "evt_1",
+            "features": {"amount_paise": 9_000_000, "hour_of_day": 2},
+        },
+    )
+    assert decision.status_code == 200
+    case = decision.json()["case"]
+    assert case is not None
+
+    investigated = client.post(
+        f"/v1/cases/{case['id']}/investigate",
+        headers={"X-Tenant-ID": "tenant-a"},
+    )
+    assert investigated.status_code == 200
+    body = investigated.json()
+    assert body["case"]["status"] == "awaiting_approval"
+    assert body["approval"]["status"] == "pending"
+    citations = body["case"]["investigation"]["citations"]
+    assert any(citation["document_id"] == "PAY-FRD-002" for citation in citations)
+
+    approval_id = body["approval"]["id"]
+    decided = client.post(
+        f"/v1/approvals/{approval_id}/decision",
+        headers={"X-Tenant-ID": "tenant-a"},
+        json={"approved": True, "actor": "reviewer@example.com"},
+    )
+    assert decided.status_code == 200
+    assert decided.json()["status"] == "approved"
+
+    resolved = client.get(f"/v1/cases/{case['id']}", headers={"X-Tenant-ID": "tenant-a"})
+    assert resolved.json()["status"] == "resolved"
 
 
 def test_decision_requires_tenant_header(client: TestClient) -> None:

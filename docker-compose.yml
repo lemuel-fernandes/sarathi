@@ -73,6 +73,7 @@ services:
       SARATHI_BROKER_BOOTSTRAP: redpanda:9092
       SARATHI_PACKS_ROOT: /app/packs
       SARATHI_MODEL_DIR: /app/data/models
+      SARATHI_DATA_DIR: /app/data
     ports:
       - "8000:8000"
     volumes:

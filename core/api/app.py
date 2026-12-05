@@ -1,16 +1,20 @@
 from fastapi import FastAPI
 
 from core import __version__
+from core.agents import InvestigationService
 from core.api.cases import router as cases_router
 from core.api.health import router as health_router
+from core.api.investigation import router as investigation_router
 from core.api.middleware import RequestIdMiddleware
 from core.api.packs import router as packs_router
 from core.api.scoring import router as scoring_router
+from core.approvals import ApprovalService, InMemoryApprovalRepository
 from core.config import Settings, get_settings
 from core.decisions import DecisionService, InMemoryCaseRepository
 from core.inference.registry import ModelRegistry
 from core.logging import configure_logging
 from core.pack_loader import PackLoader
+from core.tools import PackDataStore, ToolService
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -23,16 +27,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description="Decision intelligence platform API.",
     )
     app.state.settings = settings
-    app.state.model_registry = ModelRegistry(PackLoader(settings.packs_root), settings.model_dir)
+    pack_loader = PackLoader(settings.packs_root)
+    packs = pack_loader.load_all()
+    app.state.packs = packs
+    app.state.model_registry = ModelRegistry(pack_loader, settings.model_dir)
     app.state.case_repository = InMemoryCaseRepository()
     app.state.decision_service = DecisionService(
         app.state.model_registry, app.state.case_repository
+    )
+    tool_service = ToolService(PackDataStore(settings.data_dir))
+    app.state.approval_repository = InMemoryApprovalRepository()
+    app.state.approval_service = ApprovalService(
+        app.state.approval_repository,
+        app.state.case_repository,
+        tool_service,
+        packs,
+    )
+    app.state.investigation_service = InvestigationService(
+        packs,
+        app.state.case_repository,
+        tool_service,
+        app.state.approval_service,
     )
     app.add_middleware(RequestIdMiddleware)
     app.include_router(health_router)
     app.include_router(packs_router)
     app.include_router(scoring_router)
     app.include_router(cases_router)
+    app.include_router(investigation_router)
     return app
 
 

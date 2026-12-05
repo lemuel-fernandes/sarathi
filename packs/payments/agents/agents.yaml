@@ -13,3 +13,27 @@ agents:
       - get_transaction
       - list_merchant_transactions
       - list_device_events
+      - freeze_device
+    plan:
+      - tool: get_transaction
+        result: transaction
+        args:
+          transaction_id: "$entity_id"
+      - tool: list_merchant_transactions
+        result: merchant
+        args:
+          merchant_id: "$transaction.merchant_id"
+      - tool: list_device_events
+        result: device
+        args:
+          device_id: "$transaction.device_id"
+    escalation:
+      tool: freeze_device
+      args:
+        device_id: "$device.device.device_id"
+      when:
+        - path: device.device.is_rooted
+          equals: true
+        - path: transaction.amount_paise
+          gte: 5000000
+      reason: "Rooted device and high-value payment meet the review policy."

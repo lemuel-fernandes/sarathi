@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     health_check_timeout_seconds: float = 0.5
     model_dir: Path = Path("data/models")
     packs_root: Path = Path("packs")
+    data_dir: Path = Path("data")
 
 
 @lru_cache
