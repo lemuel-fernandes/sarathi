@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -24,6 +25,7 @@ class Settings(BaseSettings):
     event_topic_prefix: str = "sarathi"
 
     health_check_timeout_seconds: float = 0.5
+    model_dir: Path = Path("data/models")
 
 
 @lru_cache

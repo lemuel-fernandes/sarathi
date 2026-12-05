@@ -29,8 +29,9 @@ synthetic policies, tool and agent configuration, and a seeded data generator. T
 provides versioned topics, schema validation, idempotent consumption, and dead-letter
 handling. The stream processor computes pack-defined features over tenant-scoped event-time
 windows. A chronological training pipeline builds point-in-time datasets and records
-LightGBM fraud models in MLflow. Scoring, the REST API surface, CLI, SDK, and agent runtime
-arrive in later milestones.
+LightGBM fraud models in MLflow, and the inference package loads portable artifacts for
+scoring with reason codes. The REST API surface, CLI, SDK, and agent runtime arrive in later
+milestones.
 
 ## Requirements
 
@@ -117,6 +118,7 @@ naming, envelopes, schema versioning, delivery behavior, and dead letters are do
 [docs/event-bus.md](docs/event-bus.md). Feature definitions and window semantics are
 documented in [docs/feature-config.md](docs/feature-config.md). Dataset construction,
 training metrics, and MLflow usage are documented in [docs/training.md](docs/training.md).
+Model artifacts and scoring are documented in [docs/inference.md](docs/inference.md).
 
 ## Development
 

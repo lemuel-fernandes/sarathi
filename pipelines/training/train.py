@@ -36,6 +36,7 @@ DEFAULT_DATA_DIR = REPO_ROOT / "data" / "packs" / "payments"
 DEFAULT_PACKS_ROOT = REPO_ROOT / "packs"
 DEFAULT_DATASET_PATH = REPO_ROOT / "data" / "training" / "payments_fraud.parquet"
 DEFAULT_SUMMARY_PATH = REPO_ROOT / "data" / "training" / "payments_fraud_summary.json"
+DEFAULT_MODEL_DIR = REPO_ROOT / "data" / "models" / "payments" / "fraud"
 DEFAULT_TRACKING_URI = (REPO_ROOT / "mlruns").as_uri()
 
 
@@ -172,6 +173,7 @@ def run_training(
     event_type: str = "payment",
     dataset_path: Path = DEFAULT_DATASET_PATH,
     summary_path: Path = DEFAULT_SUMMARY_PATH,
+    model_dir: Path = DEFAULT_MODEL_DIR,
     tracking_uri: str = DEFAULT_TRACKING_URI,
     experiment: str = "payments-fraud",
     seed: int = 42,
@@ -191,6 +193,9 @@ def run_training(
         split.train, split.validation, split.test, dataset.feature_columns, seed
     )
     write_dataset(dataset, dataset_path)
+    model_dir.mkdir(parents=True, exist_ok=True)
+    model_path = model_dir / "model.txt"
+    trained.model.save_model(str(model_path))
 
     summary: dict[str, Any] = {
         "created_at": datetime.now(UTC).isoformat(),
@@ -198,6 +203,7 @@ def run_training(
         "event_type": event_type,
         "dataset_path": str(dataset_path),
         "dataset_sha256": file_sha256(dataset_path),
+        "model_path": str(model_path),
         "events_sha256": file_sha256(events_path),
         "labels_sha256": file_sha256(labels_path),
         "rows": len(dataset),
@@ -258,6 +264,23 @@ def run_training(
         )
         mlflow.lightgbm.log_model(trained.model, artifact_path="model")
         summary["mlflow_run_id"] = run.info.run_id
+        summary["model_version"] = run.info.run_id
+        metadata = {
+            "model_version": run.info.run_id,
+            "created_at": summary["created_at"],
+            "pack": pack_name,
+            "event_type": event_type,
+            "feature_names": dataset.feature_columns,
+            "threshold": trained.threshold,
+            "mlflow_run_id": run.info.run_id,
+            "test_metrics": trained.test_metrics,
+        }
+        metadata_path = model_dir / "metadata.json"
+        metadata_path.write_text(
+            json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        mlflow.log_artifact(str(model_path), artifact_path="portable_model")
+        mlflow.log_artifact(str(metadata_path), artifact_path="portable_model")
         mlflow.log_dict(summary, "training_summary.json")
 
     summary_path.parent.mkdir(parents=True, exist_ok=True)
@@ -273,6 +296,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--event-type", default="payment")
     parser.add_argument("--dataset-out", type=Path, default=DEFAULT_DATASET_PATH)
     parser.add_argument("--summary-out", type=Path, default=DEFAULT_SUMMARY_PATH)
+    parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
     parser.add_argument(
         "--tracking-uri",
         default=os.environ.get("MLFLOW_TRACKING_URI", DEFAULT_TRACKING_URI),
@@ -291,6 +315,7 @@ def main(argv: list[str] | None = None) -> int:
             event_type=args.event_type,
             dataset_path=args.dataset_out,
             summary_path=args.summary_out,
+            model_dir=args.model_dir,
             tracking_uri=args.tracking_uri,
             experiment=args.experiment,
             seed=args.seed,

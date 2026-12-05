@@ -23,8 +23,9 @@ not model their history.
 
 The current run uses 50,000 events with 508 fraud labels. The chronological
 split is 35,000 training, 7,500 validation, and 7,500 test rows. The dataset is
-written to `data/training/payments_fraud.parquet`, and a machine-readable summary
-is written to `data/training/payments_fraud_summary.json`.
+written to `data/training/payments_fraud.parquet`, a machine-readable summary is
+written to `data/training/payments_fraud_summary.json`, and the portable model
+artifact is written to `data/models/payments/fraud/`.
 
 ## Model and evaluation
 
@@ -64,7 +65,7 @@ mlflow ui --backend-store-uri ./mlruns
 ```
 
 Set `MLFLOW_TRACKING_URI` or pass `--tracking-uri` to use another store. The
-latest measured run is `8f2a100fd5e1419ba94ed93868bb3f14`.
+latest measured run is `4fb0295d84514ccc859a78899bf12bec`.
 
 ## Reproducibility
 
