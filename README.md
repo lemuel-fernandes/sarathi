@@ -30,8 +30,9 @@ provides versioned topics, schema validation, idempotent consumption, and dead-l
 handling. The stream processor computes pack-defined features over tenant-scoped event-time
 windows. A chronological training pipeline builds point-in-time datasets and records
 LightGBM fraud models in MLflow, and the inference package loads portable artifacts for
-scoring with reason codes. The REST API exposes health, pack, model metadata, and scoring
-endpoints. The CLI, SDK, case workflow, and agent runtime arrive in later milestones.
+scoring with reason codes. Pack-owned decision bands turn scores into tenant-scoped cases
+with an audit trail. The REST API exposes health, pack, model metadata, scoring, decision,
+and case endpoints. The CLI, SDK, approvals, and agent runtime arrive in later milestones.
 
 ## Requirements
 
@@ -119,7 +120,8 @@ naming, envelopes, schema versioning, delivery behavior, and dead letters are do
 documented in [docs/feature-config.md](docs/feature-config.md). Dataset construction,
 training metrics, and MLflow usage are documented in [docs/training.md](docs/training.md).
 Model artifacts and scoring are documented in [docs/inference.md](docs/inference.md). API
-endpoints and request shapes are documented in [docs/api.md](docs/api.md).
+endpoints and request shapes are documented in [docs/api.md](docs/api.md). Decision bands
+and case lifecycle are documented in [docs/decisions.md](docs/decisions.md).
 
 ## Development
 

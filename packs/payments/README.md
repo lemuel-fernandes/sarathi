@@ -14,7 +14,7 @@ pack.yaml          manifest
 schemas/           JSON Schemas for payment events, merchants, and devices
 features/          windowed feature definitions
 models/            fraud and anomaly model contracts
-policies/          synthetic refund and fraud review policies
+policies/          decision bands and synthetic refund and fraud review policies
 tools/             tool declarations for the agent runtime
 agents/            supervisor and specialist configuration
 evals/             seed evaluation cases

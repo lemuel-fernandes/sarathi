@@ -1,0 +1,16 @@
+api_version: "1"
+name: fraud_review
+model: fraud
+bands:
+  - name: high_risk
+    min_probability: 0.98
+    action: open_case
+    priority: high
+  - name: elevated_risk
+    min_probability: 0.9
+    action: open_case
+    priority: normal
+  - name: clear
+    min_probability: 0.0
+    action: clear
+    priority: low
