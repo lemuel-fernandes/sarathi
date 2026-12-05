@@ -28,8 +28,9 @@ The payments pack includes event and entity schemas, feature and model declarati
 synthetic policies, tool and agent configuration, and a seeded data generator. The event bus
 provides versioned topics, schema validation, idempotent consumption, and dead-letter
 handling. The stream processor computes pack-defined features over tenant-scoped event-time
-windows. Scoring, the REST API surface, CLI, SDK, and agent runtime arrive in later
-milestones.
+windows. A chronological training pipeline builds point-in-time datasets and records
+LightGBM fraud models in MLflow. Scoring, the REST API surface, CLI, SDK, and agent runtime
+arrive in later milestones.
 
 ## Requirements
 
@@ -68,6 +69,7 @@ with reload on port 8000 against the local stack.
 | `make test` | Run the test suite |
 | `make lint` | Run Ruff and mypy |
 | `make seed` | Generate seeded synthetic data for installed packs |
+| `make train` | Build the point-in-time dataset and train the payments fraud model |
 
 ## Health
 
@@ -113,7 +115,8 @@ docs/        quickstart, architecture, guides, ADRs, and runbook
 and generator contract are documented in [docs/pack-format.md](docs/pack-format.md). Topic
 naming, envelopes, schema versioning, delivery behavior, and dead letters are documented in
 [docs/event-bus.md](docs/event-bus.md). Feature definitions and window semantics are
-documented in [docs/feature-config.md](docs/feature-config.md).
+documented in [docs/feature-config.md](docs/feature-config.md). Dataset construction,
+training metrics, and MLflow usage are documented in [docs/training.md](docs/training.md).
 
 ## Development
 

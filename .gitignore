@@ -13,6 +13,7 @@ dist/
 htmlcov/
 .mlruns/
 mlruns/
+artifacts/
 data/
 *.parquet
 .DS_Store

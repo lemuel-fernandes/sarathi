@@ -1,4 +1,4 @@
-.PHONY: install up down demo run test lint seed
+.PHONY: install up down demo run test lint seed train
 
 install:
 	python -m pip install -e ".[dev]"
@@ -25,3 +25,6 @@ lint:
 
 seed:
 	python -m core.pack_loader.seed
+
+train:
+	python -m pipelines.training.train
